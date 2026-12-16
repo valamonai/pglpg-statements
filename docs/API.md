@@ -13,7 +13,7 @@
 
 `vocabulary.build(subject:, property:, value:, qualifiers: {})` returns a frozen `Statement`. Its readers are `subject`, `main_value`, `qualifiers`, `definition_version`, `property` and `value`. The main value and each qualifier are `PropertyValue` objects with `property` and `value` readers. Use the builder to validate inputs.
 
-| Declaration | Accepted input in S01 | Result |
+| Declaration | Accepted input | Result |
 | --- | --- | --- |
 | `object :Location`, `object :Statement` or another node label | Same-graph node ref | `Pglpg::Ref` |
 | `datatype :quantity` | Integer or `Pglpg::Statements::Values.quantity(5, unit: :person)` | Exact `Quantity` with amount and unit |
@@ -22,7 +22,7 @@
 | `datatype :datetime` | Time | Frozen time |
 | `datatype :concept` | Same-graph node ref | `Pglpg::Ref` |
 
-A declared unit supplies a missing unit. A conflicting unit raises `ArgumentError`. Zero is a value. Omit a proposition when nothing was reported. Passing `nil` is invalid. S01 has no implicit conversion of text, estimates, absence or unknown values.
+A declared unit supplies a missing unit. A conflicting unit raises `ValidationError`. Zero is a value. Omit a proposition when nothing was reported. Passing `nil` is invalid. The builder has no implicit conversion of text, estimates, absence or unknown values.
 
 Declare qualifiers on the enclosing property. Pass a hash for a single value per name. To retain repetitions and order, use an array.
 
@@ -36,7 +36,39 @@ qualifiers = [
 count = vocabulary.build(subject: incident, property: :injured_count, value: 5, qualifiers:)
 ```
 
-A standalone qualifier name must have one unambiguous datatype across the vocabulary. Unknown properties, invalid values, unknown qualifiers, edges and cross-graph refs raise `ArgumentError`. Building performs no reads. The declared labels are checked during storage because a bare node ref carries no label.
+A standalone qualifier name must have one unambiguous datatype among current definitions. Use `definition.qualifier_value(:edition, "First")` for a specific property version. Building performs no reads. Storage checks the declared labels because a bare node ref carries no label.
+
+## Definition history
+
+Register each supported version in the same vocabulary. A symbolic property ID and positive integer version uniquely identify a definition. New builds default to the highest version, regardless of declaration order. Keep old declarations available as long as their statements need to be read.
+
+| Call | Result |
+| --- | --- |
+| `vocabulary.versions_for(:extent)` | Registered versions, sorted ascending |
+| `vocabulary.definition_for(:extent)` | Latest `PropertyDefinition` |
+| `vocabulary.definition_for(:extent, version: 1)` | Exact historical definition |
+| `vocabulary.build(..., definition_version: 1)` | Statement validated under version 1 |
+| `vocabulary.build(**statement.to_attributes)` | An equal statement with the original typed values, qualifier order and version |
+
+The [versioning example](../examples/versions.rb) changes a book's extent from a string to a page count. The edition qualifier also changes type. Both write methods revalidate against the recorded version and pass that exact definition to storage. An unavailable version fails explicitly.
+
+A definition exposes `id`, `version`, `subject`, `object`, `datatype`, `unit`, `qualifiers`, `labels`, `descriptions` and `aliases`. Declare translations using locale symbols and strings. Aliases take arrays, for example `aliases en: ["Page count", "Length"]`. Metadata is copied and frozen. Statements store the ID and version independently of display text.
+
+`to_attributes` returns a fresh Ruby hash containing typed objects for the builder. This is an in-memory round trip. A durable interchange format belongs to the value codecs. Treat published definitions as immutable. The registry can detect duplicate versions within a declaration, but it cannot detect a historical declaration being rewritten between deployments.
+
+## Validation errors
+
+`Pglpg::Statements::ValidationError` inherits from `ArgumentError`. Use its symbolic `code` and frozen `path` to associate an error with a field. A repeated qualifier uses its zero-based array index. Definition errors start with the property ID and version when available.
+
+| Example | Code | Path |
+| --- | --- | --- |
+| Unregistered version | `:unknown_version` | `[:definition_version]` |
+| Text in a quantity field | `:invalid_value` | `[:value]` |
+| Edge used as a subject | `:invalid_ref` | `[:subject]` |
+| Undeclared qualifier in a hash | `:unknown_qualifier` | `[:qualifiers, :role]` |
+| Invalid second qualifier | `:invalid_value` | `[:qualifiers, 1, :as_of]` |
+| Repeated subject declaration | `:duplicate_declaration` | `[:extent, 1, :subject]` |
+| Both object label and datatype | `:invalid_definition` | `[:extent, 1, :value]` |
 
 ## Binding and reification
 
@@ -49,9 +81,9 @@ A standalone qualifier name must have one unambiguous datatype across the vocabu
 
 A distinct occurrence stays separate from the canonical set. Reification records a proposition without asserting it. Use a returned node ref wherever a declaration permits `subject :Statement` or `object :Statement`. This works at subsequent levels too. An in-memory Statement has no graph identity. Passing one as a node raises `ArgumentError`.
 
-### S01 storage boundary
+### Storage boundary
 
-The host implements `reify(context, statement, definition:)` and `find_or_create(context, statement, definition:)`. The definition exposes `subject`, `object`, `datatype`, `unit`, `qualifiers`, `version`, `labels` and `descriptions`. The session revalidates the statement, forwards the original viewer context and checks that the adapter returns a node ref in the bound graph.
+The host implements `reify(context, statement, definition:)` and `find_or_create(context, statement, definition:)`. The session revalidates the statement, forwards the original viewer context and checks that the adapter returns a node ref in the bound graph.
 
 The adapter must validate visible node types and permissions, including on canonical hits and referenced statements. It owns atomic writes and identity scope. A hidden record must remain indistinguishable from a missing one. A returned ref alone proves neither authorization nor persistence.
 
@@ -63,11 +95,10 @@ The example adapter has one viewer and a fixed set of fixture nodes. It uses str
 
 [Wikibase's data model](https://www.mediawiki.org/wiki/Wikibase/DataModel) inspired the property-value pair, qualified statements and separation of stable identities from translated labels. A Wikibase statement can carry references and rank. This library keeps evidence and review decisions in the knowledge layer. An application can retain several occurrences of the same proposition, or opt into canonical reuse.
 
-## Planned work outside S01
+## Planned work
 
 The following items describe the roadmap. They are unavailable in this prerelease.
 
-- S02 adds definition history and structured validation errors.
 - S03 adds typed uncertainty, bounds, precise calendars, coordinates, explicit unknown and explicit absence.
 - S04 specifies semantic identity and comparison. Ruby equality alone cannot decide whether two qualified claims mean the same thing.
 - S05 adds schema declarations and ordinary graph-backed statement nodes. S06 adds concurrency-safe canonical reuse.

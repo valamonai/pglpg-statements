@@ -42,9 +42,13 @@ RSpec.describe "Statement reification" do
 
   it "checks the referenced label at the storage boundary" do
     wrong = session.build(subject: document, property: :discusses, value: IncidentExample::Incident)
-    expect { session.reify(wrong) }.to raise_error(ArgumentError, /invalid object/)
+    expect { session.reify(wrong) }.to raise_error(Pglpg::Statements::ValidationError, /invalid object/) do |error|
+      expect(error.path).to eq([:value])
+    end
     wrong = session.build(subject: IncidentExample::CedarHill, property: :described_by, value: document)
-    expect { session.find_or_create(wrong) }.to raise_error(ArgumentError, /invalid subject/)
+    expect { session.find_or_create(wrong) }.to raise_error(Pglpg::Statements::ValidationError, /invalid subject/) do |error|
+      expect(error.path).to eq([:subject])
+    end
   end
 
   it "passes the bound viewer through on every call, including canonical hits" do

@@ -2,7 +2,7 @@
 
 Build a proposition once, then refer to it from another statement. A location can be a graph node and an injury count can be a number. Both use the same Ruby interface.
 
-This is the **unreleased S01 contract** for [pglpg](https://github.com/valamonai/pglpg/tree/v0.5.0). The vocabulary and builder work without Rails or a database. The two write methods delegate to an explicit storage adapter. The examples use a fixture. Native PostgreSQL storage and concurrency guarantees are planned separately.
+This **unreleased gem** targets [pglpg](https://github.com/valamonai/pglpg/tree/v0.5.0). The vocabulary and builder work without Rails or a database. The two write methods delegate to an explicit storage adapter. The examples use a fixture. Native PostgreSQL storage and concurrency guarantees are planned separately.
 
 ## Quick start
 
@@ -44,6 +44,26 @@ count.value.unit    # => :person
 
 A vocabulary is independent of the graph, the viewer and the storage policy. A ref constructed with `graph.ref` identifies a node by ID. It neither creates the node nor checks who can see it.
 
+## Keep historical statements readable
+
+A property keeps its ID when labels change. Give changes to its meaning or type a new version and retain earlier declarations. New statements use the highest version. Rebuilding an existing statement uses its recorded version.
+
+```ruby
+require_relative "examples/versions"
+
+vocabulary = EditionsExample::Vocabulary
+vocabulary.versions_for(:extent)                       # => [1, 2]
+vocabulary.definition_for(:extent).datatype            # => :quantity
+vocabulary.definition_for(:extent, version: 1).datatype # => :string
+
+original = EditionsExample::Original
+restored = vocabulary.build(**original.to_attributes)
+restored.value        # => "xi + 524 pp."
+restored == original  # => true
+```
+
+Run `bundle exec ruby examples/versions.rb` to compare both versions. The [public API](docs/API.md) covers localized aliases, typed qualifiers and structured errors.
+
 ## Refer to a statement
 
 The [executable example](examples/reification.rb) supplies a single-viewer fixture and uses the [incident vocabulary](examples/incident.rb). Run this snippet from the repository root.
@@ -70,12 +90,12 @@ For a second domain, see [book authorship and page counts](examples/library.rb).
 
 ## Compatibility
 
-| Component | Contract | S01 verification |
+| Component | Contract | Verification |
 | --- | --- | --- |
 | Ruby | 4.0 or newer | CI uses Ruby 4.0 |
 | pglpg | `~> 0.5.0` | CI pins the published 0.5.0 gem |
 | Active Record and pg | Supplied by pglpg | No Rails application |
-| PostgreSQL | 18 or newer for graph storage, following pglpg | No database required or accessed in S01 |
+| PostgreSQL | 18 or newer for graph storage, following pglpg | The builder requires no database |
 
 Only the listed CI versions are tested. See the [public API and model](docs/API.md) and [release workflow](docs/RELEASING.md).
 
@@ -89,4 +109,4 @@ bundle cache
 script/check-package --local
 ```
 
-The last command builds the gem, installs it into an isolated consumer bundle from cached packages and loads all three examples. The consumer excludes the source checkout, RSpec and Rails. The repository has its own [changelog](CHANGELOG.md) and [MIT license](LICENSE).
+The last command builds the gem, installs it into an isolated consumer bundle from cached packages and loads all four examples. The consumer excludes the source checkout, RSpec and Rails. The repository has its own [changelog](CHANGELOG.md) and [MIT license](LICENSE).

@@ -27,13 +27,17 @@ module IncidentExample
 
     def validate!(context, statement, definition)
       raise ArgumentError, "unexpected viewer context" unless context.equal?(@context)
-      raise ArgumentError, "invalid subject" unless @labels[statement.subject] == definition.subject
-      if definition.object && @labels[statement.value] != definition.object
-        raise ArgumentError, "invalid object"
+      unless @labels[statement.subject] == definition.subject
+        raise Pglpg::Statements::ValidationError.new(:invalid_ref, [:subject], "invalid subject")
       end
-      statement.qualifiers.each do |pair|
-        next unless pair.value.is_a?(Pglpg::Ref)
-        raise ArgumentError, "invalid qualifier" unless @labels.key?(pair.value)
+      if definition.object && @labels[statement.value] != definition.object
+        raise Pglpg::Statements::ValidationError.new(:invalid_ref, [:value], "invalid object")
+      end
+      statement.qualifiers.each_with_index do |pair, index|
+        next unless pair.value.is_a?(Pglpg::Ref) && !@labels.key?(pair.value)
+
+        path = [:qualifiers, index, pair.property]
+        raise Pglpg::Statements::ValidationError.new(:invalid_ref, path, "invalid qualifier")
       end
     end
 
