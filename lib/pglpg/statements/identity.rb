@@ -12,17 +12,25 @@ module Pglpg
     class Identity
       VERSION = 1
 
-      def initialize(vocabulary, statement, domain)
+      def self.for(vocabulary, statement, domain)
         unless statement.is_a?(Statement)
           raise ValidationError.new(:invalid_statement, [:statement], "expected a statement")
         end
+        definition = vocabulary.definition_for(statement.property, version: statement.definition_version)
+        new(definition, statement, domain)
+      end
+
+      def self.domain_name(domain)
         unless domain.nil? || ((domain.is_a?(String) || domain.is_a?(Symbol)) && !domain.empty?)
           raise ValidationError.new(:invalid_domain, [:domain], "expected a nonempty domain name")
         end
 
-        definition = vocabulary.definition_for(statement.property, version: statement.definition_version)
+        domain&.to_s&.dup&.freeze
+      end
+
+      def initialize(definition, statement, domain)
+        @domain = Identity.domain_name(domain)
         checked = definition.build(subject: statement.subject, value: statement.value, qualifiers: statement.qualifiers)
-        @domain = domain&.to_s
         @subject = NormalizedValue.encode(checked.subject)
         @property = definition.id
         @version = definition.version

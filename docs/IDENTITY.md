@@ -71,6 +71,6 @@ Choose required separators for a population, observation cutoff or validity wind
 
 `identity_key` and `scope_key` accept the same arguments. Each available key has `version`, `canonical` and `digest` readers. The scope key has its own tag and excludes the candidate value and non-separator qualifiers. A statement can have a content key while its scope is incomplete. In that case `compare` stays indeterminate even for identical inputs.
 
-Use the SHA-256 digest for lookup. Always verify the complete canonical bytes before reuse. Key equality includes those bytes even when two digests collide. Canonical content includes the original identifiers and may contain sensitive text. Treat it with the same access controls as the input.
+The [graph adapter](STORAGE.md#canonical-reuse) uses the domain, key version and SHA-256 digest for lookup. Always verify the complete canonical bytes before reuse. Key equality includes those bytes even when two digests collide. Canonical content includes the original identifiers and may contain sensitive text. Treat it with the same access controls as the input.
 
 Keep the identity domain stable and derive it from the authorized application context. Compare statements only within one domain. Publish a new property version when changing unit factors or qualifier policy. Changes to the normalization algorithm require a new key format version. Migrate stored keys and scope membership explicitly before switching readers.

@@ -18,6 +18,7 @@ require_relative "statements/vocabulary"
 require_relative "statements/session"
 require_relative "statements/codec"
 require_relative "statements/graph_schema"
+require_relative "statements/canonical_storage"
 require_relative "statements/graph_storage"
 
 module Pglpg

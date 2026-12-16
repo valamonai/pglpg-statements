@@ -23,19 +23,19 @@ module Pglpg
       end
 
       def canonicalize(statement, domain: nil)
-        Identity.new(self, statement, domain).canonical
+        Identity.for(self, statement, domain).canonical
       end
 
       def identity_key(statement, domain: nil)
-        Identity.new(self, statement, domain).identity_key
+        Identity.for(self, statement, domain).identity_key
       end
 
       def scope_key(statement, domain: nil)
-        Identity.new(self, statement, domain).scope_key
+        Identity.for(self, statement, domain).scope_key
       end
 
       def compare(left, right)
-        Identity.new(self, left, nil).compare(Identity.new(self, right, nil))
+        Identity.for(self, left, nil).compare(Identity.for(self, right, nil))
       end
 
       def equivalent?(left, right) = compare(left, right) == :equivalent

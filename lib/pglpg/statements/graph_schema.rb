@@ -10,6 +10,7 @@ module Pglpg
       def object_label(definition) = definition.object || (:Concept if definition.datatype == :concept)
       def object_edge(label) = :"OBJECT_#{label}"
       def entity_type(label) = :"EntityStatement_#{label}"
+      def canonical_type(type) = :"Canonical#{type}"
 
       def declare(dsl, definitions)
         dsl.node :Statement, abstract: true do
@@ -28,11 +29,22 @@ module Pglpg
         end
         dsl.node :EntityStatement, extends: :Statement, abstract: true
 
+        # One inherited key across all canonical types. Independent occurrences
+        # retain their original labels and have no uniqueness requirement.
+        dsl.node :CanonicalStatement, extends: :Statement, abstract: true do
+          property :identity_domain, :string, required: true
+          property :identity_version, :integer, required: true
+          property :identity_digest, :string, required: true
+          key :identity_domain, :identity_version, :identity_digest
+        end
+        dsl.node canonical_type(:ScalarStatement), extends: %i[ScalarStatement CanonicalStatement]
+
         definitions.uniq(&:subject).each do |definition|
           dsl.edge subject_edge(definition), from: :Statement, to: definition.subject
         end
         definitions.filter_map { |definition| object_label(definition) }.uniq.each do |label|
           dsl.node entity_type(label), extends: :EntityStatement
+          dsl.node canonical_type(entity_type(label)), extends: [entity_type(label), :CanonicalStatement]
           dsl.edge object_edge(label), from: entity_type(label), to: label
         end
         return unless definitions.any? { |d| d.qualifiers.value?(:concept) }

@@ -6,25 +6,19 @@ module Pglpg
 
     # Every call goes through the session's viewer-bound pglpg context.
     class GraphStorage
-      def initialize(node_attrs: {}, edge_attrs: {})
+      include CanonicalStorage
+
+      def initialize(node_attrs: {}, edge_attrs: {}, domain: nil)
+        @domain = Identity.domain_name(domain)
         @node_attrs = node_attrs.dup.freeze
         @edge_attrs = edge_attrs.dup.freeze
         freeze
       end
 
       def reify(context, statement, definition:)
-        object = GraphSchema.object_label(definition) if statement.value.is_a?(Ref)
-        type = object ? GraphSchema.entity_type(object) : :ScalarStatement
-
         context.graph.connection.transaction(requires_new: true) do
-          ref = context.insert_node(type, properties: properties(statement), attrs: @node_attrs)
-          connect(context, ref, GraphSchema.subject_edge(definition), statement.subject)
-          connect(context, ref, GraphSchema.object_edge(object), statement.value) if object
-          statement.qualifiers.each_with_index do |pair, index|
-            next unless pair.value.is_a?(Ref)
-
-            connect(context, ref, :QUALIFIER, pair.value, qualifier: pair.property.to_s, position: index)
-          end
+          ref = context.insert_node(node_type(statement, definition), properties: properties(statement), attrs: @node_attrs)
+          connect(context, ref, statement, definition)
           ref
         end
       end
@@ -34,7 +28,26 @@ module Pglpg
         return unless node
 
         definition = vocabulary.definition_for(node[:property_id].to_sym, version: node[:definition_version])
-        subject = endpoint(context, ref, GraphSchema.subject_edge(definition))
+        statement = reconstruct(context, node, definition)
+        return unless statement
+
+        Record.new(ref, statement)
+      rescue ValidationError
+        nil
+      end
+
+      private
+
+      def node_type(statement, definition)
+        return :ScalarStatement unless statement.value.is_a?(Ref)
+
+        GraphSchema.entity_type(GraphSchema.object_label(definition))
+      end
+
+      def reconstruct(context, node, definition, expected_identity: nil)
+        return unless node[:property_id] == definition.id.to_s && node[:definition_version] == definition.version
+
+        subject = endpoint(context, node.ref, GraphSchema.subject_edge(definition))
         return unless subject
 
         value = main_value(context, node, definition)
@@ -44,15 +57,18 @@ module Pglpg
         return unless qualifiers
 
         statement = definition.build(subject:, value:, qualifiers:)
-        return unless properties(statement) == node.properties
+        expected = properties(statement)
+        if node.label?(:CanonicalStatement)
+          identity = Identity.new(definition, statement, @domain).identity_key
+          return if expected_identity && identity != expected_identity
 
-        Record.new(ref, statement)
+          expected.merge!(identity_properties(identity))
+        end
+        statement if expected == node.properties
       rescue ValidationError
         # A malformed or unrecognized representation cannot yield a partial statement.
         nil
       end
-
-      private
 
       def properties(statement)
         props = {
@@ -71,8 +87,22 @@ module Pglpg
         props.compact
       end
 
-      def connect(context, ref, type, target, **properties)
-        context.insert_edge(type, from: ref, to: target, properties:, attrs: @edge_attrs)
+      def each_link(statement, definition)
+        yield GraphSchema.subject_edge(definition), statement.subject, {}
+        if statement.value.is_a?(Ref)
+          yield GraphSchema.object_edge(GraphSchema.object_label(definition)), statement.value, {}
+        end
+        statement.qualifiers.each_with_index do |pair, index|
+          next unless pair.value.is_a?(Ref)
+
+          yield :QUALIFIER, pair.value, { qualifier: pair.property.to_s, position: index }
+        end
+      end
+
+      def connect(context, ref, statement, definition)
+        each_link(statement, definition) do |type, target, props|
+          context.insert_edge(type, from: ref, to: target, properties: props, attrs: @edge_attrs)
+        end
       end
 
       def endpoint(context, ref, type)

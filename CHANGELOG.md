@@ -4,6 +4,7 @@
 
 ### Added
 
+- Concurrency-safe graph `find_or_create` with a domain-scoped key, full identity verification and authorized reuse. Existing graphs must [sync constraints before enabling canonical writes](docs/STORAGE.md#upgrade-and-backfill).
 - PostgreSQL statement schema, transactional reification and viewer-scoped lookup using public pglpg operations. Added a PostgreSQL 18 example and integration tests.
 - Versioned statement and scope keys, ordered and unordered qualifiers, exact unit factors and five comparison outcomes. The example adapter checks the full canonical identity on reuse.
 - Explicit unknown and no-value states, exact decimal literals, estimates, one-sided and two-sided bounds, units and optional count restrictions.
