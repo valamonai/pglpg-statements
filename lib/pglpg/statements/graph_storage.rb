@@ -23,6 +23,13 @@ module Pglpg
         end
       end
 
+      def query(context, definition:)
+        Query.new(context, definition) do |node, links|
+          statement = reconstruct(context, node, definition, links:)
+          Record.new(node.ref, statement) if statement
+        end
+      end
+
       def find(context, ref, vocabulary:)
         node = context.match.node(:s, :Statement, ref:).first&.fetch(:s)
         return unless node
@@ -44,16 +51,20 @@ module Pglpg
         GraphSchema.entity_type(GraphSchema.object_label(definition))
       end
 
-      def reconstruct(context, node, definition, expected_identity: nil)
+      def reconstruct(context, node, definition, expected_identity: nil, links: nil)
         return unless node[:property_id] == definition.id.to_s && node[:definition_version] == definition.version
 
-        subject = endpoint(context, node.ref, GraphSchema.subject_edge(definition))
+        links ||= Hash.new do |_, type|
+          context.match.node(:s, :Statement, ref: node.ref)
+                 .out(type, :target, edge: :link).return(:link, :target).to_a
+        end
+        subject = endpoint(links[GraphSchema.subject_edge(definition)])
         return unless subject
 
-        value = main_value(context, node, definition)
+        value = main_value(node, definition, links)
         return unless value
 
-        qualifiers = read_qualifiers(context, node, definition)
+        qualifiers = read_qualifiers(node, definition, links)
         return unless qualifiers
 
         statement = definition.build(subject:, value:, qualifiers:)
@@ -105,12 +116,11 @@ module Pglpg
         end
       end
 
-      def endpoint(context, ref, type)
-        rows = context.match.node(:s, :Statement, ref:).out(type, :target).return(:target).to_a
+      def endpoint(rows)
         rows.first.fetch(:target).ref if rows.one?
       end
 
-      def main_value(context, node, definition)
+      def main_value(node, definition, links)
         if node.label?(:ScalarStatement)
           value = Codec.load(node[:scalar])
           return value unless value.is_a?(Ref)
@@ -118,22 +128,20 @@ module Pglpg
           label = GraphSchema.object_label(definition)
           return unless label && node.label?(GraphSchema.entity_type(label))
 
-          endpoint(context, node.ref, GraphSchema.object_edge(label))
+          endpoint(links[GraphSchema.object_edge(label)])
         end
       end
 
       # A blank slot requires a visible graph link. An actual empty string
       # has a nonempty typed encoding and cannot be mistaken for a link.
-      def read_qualifiers(context, node, definition)
+      def read_qualifiers(node, definition, links)
         names = node[:qualifier_names]
         slots = node[:qualifier_values]
         return unless names.size == slots.size
 
         values = slots.map { |slot| Codec.load(slot) unless slot.empty? }
         if definition.qualifiers.value?(:concept)
-          links = context.match.node(:s, :Statement, ref: node.ref)
-                         .out(:QUALIFIER, :target, edge: :link).return(:link, :target).to_a
-          links.each do |row|
+          links[:QUALIFIER].each do |row|
             link = row.fetch(:link)
             index = link[:position]
             return unless index.between?(0, slots.size - 1) && slots[index].empty? && values[index].nil?

@@ -4,6 +4,7 @@
 
 ### Added
 
+- [Typed statement queries](docs/QUERIES.md) with viewer-scoped MATCH patterns, batched link loading, deterministic pages and counts over complete statements. No schema change is required for existing S06 graphs.
 - Concurrency-safe graph `find_or_create` with a domain-scoped key, full identity verification and authorized reuse. Existing graphs must [sync constraints before enabling canonical writes](docs/STORAGE.md#upgrade-and-backfill).
 - PostgreSQL statement schema, transactional reification and viewer-scoped lookup using public pglpg operations. Added a PostgreSQL 18 example and integration tests.
 - Versioned statement and scope keys, ordered and unordered qualifiers, exact unit factors and five comparison outcomes. The example adapter checks the full canonical identity on reuse.

@@ -8,10 +8,14 @@ module Pglpg
                                      :labels, :descriptions, :aliases) do
       def build(subject:, value:, qualifiers: {})
         Values.node!(subject, [:subject])
-        normalized = Values.normalize(datatype || :concept, value, [:value], graph: subject.graph, unit:, conversions:)
-        validate_quantity!(normalized) if normalized.is_a?(Quantity) && (integer || minimum)
-        main = PropertyValue.new(id, normalized)
+        main = main_value(value, graph: subject.graph)
         Statement.new(subject, main, normalize_qualifiers(qualifiers, subject.graph), version)
+      end
+
+      def main_value(value, graph:)
+        normalized = Values.normalize(datatype || :concept, value, [:value], graph:, unit:, conversions:)
+        validate_quantity!(normalized) if normalized.is_a?(Quantity) && (integer || minimum)
+        PropertyValue.new(id, normalized)
       end
 
       def qualifier_value(name, value)

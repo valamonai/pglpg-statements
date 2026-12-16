@@ -61,6 +61,16 @@ module PostgreSQLExample
         puts "#{restored.statement.property} has occurrence #{ref} and canonical ref #{canonical}"
       end
 
+      # Discovery is available to a reader before any citation exists.
+      reader = Vocabulary.for(Graph.for(viewer: Viewer.new(7, false)), storage:)
+      places = reader.query(:occurred_at).where(subject: incident)
+      raise "unexpected location" unless places.first.statement.value == city
+
+      counts = reader.query(:injured_count).where(amount: Pglpg.gt(3), qualifiers: { population: })
+      raise "missing count" unless counts.count == 2 && counts.order(amount: :desc).first.statement == injuries
+
+      puts "Found #{counts.count} visible injury statements for this population"
+
       # This standalone example leaves no tables or records behind.
       raise ActiveRecord::Rollback
     end

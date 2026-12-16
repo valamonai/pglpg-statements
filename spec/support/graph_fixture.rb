@@ -35,6 +35,11 @@ module GraphFixture
       qualifier :as_of, :datetime
       qualifier :note, :string
     end
+    property :distance do
+      subject :Incident
+      datatype :quantity
+      unit :m, conversions: { km: 1000 }
+    end
     property :cites do
       subject :Document
       object :Statement
