@@ -13,13 +13,28 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PGLPG_VERSION: "0.5.0"
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: pglpg_statements_test
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d pglpg_statements_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "4.0"
           bundler-cache: true
-      - run: bundle exec rspec --order random
+      - name: Run the contract and graph storage tests on PostgreSQL 18
+        env:
+          PGLPG_STATEMENTS_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/pglpg_statements_test
+        run: |
+          bundle exec rspec --order random
+          bundle exec ruby examples/postgresql.rb
       - name: Install and load the packaged gem in a clean consumer bundle
         run: |
           bundle cache

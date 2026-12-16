@@ -79,22 +79,25 @@ Use `vocabulary.compare(left, right)`, `equivalent?` and `compatible?` within on
 
 ## Binding and reification
 
+Use `vocabulary.declare_on(self)` in the graph DSL and `vocabulary.for(context, storage: :graph)` for independent reification and lookup. See [PostgreSQL storage](STORAGE.md) for the generated schema, application columns and rollback behavior.
+
 `vocabulary.for(context, storage: adapter)` returns a session bound to a `Pglpg::Context`. Its `build` method also checks the context graph. Binding without an adapter allows building. A write then raises `Pglpg::Statements::StorageRequired`.
 
 | Method | Intended identity | Result |
 | --- | --- | --- |
 | `session.reify(statement)` | Fresh occurrence on every call | New node ref |
-| `session.find_or_create(statement)` | Reuse the canonical node in the authorized identity domain | Existing or new node ref |
+| `session.find(ref)` | Read one visible occurrence | `Record` with `ref` and `statement`, or `nil` |
+| `session.find_or_create(statement)` | Canonical reuse in a supporting host adapter | Existing or new node ref |
 
 A distinct occurrence stays separate from the canonical set. Reification records a proposition without asserting it. Use a returned node ref wherever a declaration permits `subject :Statement` or `object :Statement`. This works at subsequent levels too. An in-memory Statement has no graph identity. Passing one as a node raises `ArgumentError`.
 
 ### Storage boundary
 
-The host implements `reify(context, statement, definition:)` and `find_or_create(context, statement, definition:)`. The session revalidates the statement, forwards the original viewer context and checks that the adapter returns a node ref in the bound graph.
+A host adapter can implement `reify(context, statement, definition:)`, `find(context, ref, vocabulary:)` and `find_or_create(context, statement, definition:)`. Missing capabilities raise `StorageRequired`. The session revalidates the statement, forwards the original viewer context and checks that the adapter returns a node ref in the bound graph.
 
 The adapter must validate visible node types and permissions, including on canonical hits and referenced statements. It owns atomic writes and identity scope. A hidden record must remain indistinguishable from a missing one. A returned ref alone proves neither authorization nor persistence.
 
-The example adapter has one viewer and a fixed set of fixture nodes. It validates visible references before looking up the full identity key and uses in-memory counters. It has no concurrency, durability or production authorization guarantees. The gem never selects it automatically.
+The in-memory example adapter has one viewer and a fixed set of fixture nodes. It validates visible references before looking up the full identity key and uses in-memory counters. It has no concurrency, durability or production authorization guarantees. The gem never selects it automatically.
 
 ## Model comparisons
 
@@ -106,5 +109,5 @@ The example adapter has one viewer and a fixed set of fixture nodes. It validate
 
 The following items describe the roadmap. They are unavailable in this prerelease.
 
-- S05 adds schema declarations and ordinary graph-backed statement nodes. S06 adds concurrency-safe canonical reuse.
+- S06 adds concurrency-safe canonical reuse.
 - S07 adds authorized reads and typed queries. S08 verifies the release candidate and its migration and performance guidance.

@@ -17,7 +17,7 @@ cd "$consumer"
 unset BUNDLE_GEMFILE BUNDLE_APP_CONFIG BUNDLE_FROZEN BUNDLE_DEPLOYMENT RUBYLIB RUBYOPT
 export BUNDLE_PATH="$consumer/bundle" BUNDLE_IGNORE_CONFIG=1
 export PGLPG_VERSION="${PGLPG_VERSION:-0.5.0}" PGHOST="$consumer/no-database"
-unset DATABASE_URL PGLPG_DATABASE_URL
+unset DATABASE_URL PGLPG_DATABASE_URL PGLPG_STATEMENTS_DATABASE_URL
 cat > Gemfile <<GEMS
 source "https://rubygems.org"
 gem "pglpg", "$PGLPG_VERSION"
@@ -34,7 +34,7 @@ abort "unexpected test dependency" if Gem.loaded_specs.key?("rspec")
 abort "database connection" if ActiveRecord::Base.connected?
 spec = Gem.loaded_specs.fetch("pglpg-statements")
 abort "not an installed gem" unless File.realpath(spec.full_gem_path).start_with?(File.realpath(ENV.fetch("BUNDLE_PATH")) + "/")
-%w[incident library reification versions uncertainty comparison].each do |name|
+%w[incident library reification versions uncertainty comparison postgresql].each do |name|
   require File.join(spec.full_gem_path, "examples", name)
 end
 abort "database connection" if ActiveRecord::Base.connected?

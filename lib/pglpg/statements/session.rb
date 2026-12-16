@@ -24,13 +24,24 @@ module Pglpg
         statement
       end
 
+      def find(ref)
+        require_storage!(:find)
+        check_graph!(ref, :ref)
+        @storage.find(@context, ref, vocabulary: @vocabulary)
+      end
+
       def reify(statement) = write(:reify, statement)
       def find_or_create(statement) = write(:find_or_create, statement)
 
       private
 
-      def write(operation, statement)
+      def require_storage!(operation)
         raise StorageRequired, "provide storage: when binding the vocabulary" unless @storage
+        raise StorageRequired, "storage does not implement #{operation}" unless @storage.respond_to?(operation)
+      end
+
+      def write(operation, statement)
+        require_storage!(operation)
         unless statement.is_a?(Statement)
           raise ValidationError.new(:invalid_statement, [:statement], "expected a statement")
         end

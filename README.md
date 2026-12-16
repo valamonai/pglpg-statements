@@ -2,7 +2,7 @@
 
 Build a proposition once, then refer to it from another statement. A location can be a graph node and an injury count can be a number. Both use the same Ruby interface.
 
-This **unreleased gem** targets [pglpg](https://github.com/valamonai/pglpg/tree/v0.5.0). The vocabulary and builder work without Rails or a database. The two write methods delegate to an explicit storage adapter. The examples use a fixture. Native PostgreSQL storage and concurrency guarantees are planned separately.
+This **unreleased gem** targets [pglpg](https://github.com/valamonai/pglpg/tree/v0.5.0). The vocabulary and builder work without Rails or a database. The PostgreSQL adapter reifies statements as ordinary graph nodes. Canonical reuse currently requires a host adapter.
 
 ## Quick start
 
@@ -99,6 +99,12 @@ restored == original  # => true
 
 Run `bundle exec ruby examples/versions.rb` to compare both versions. The [public API](docs/API.md) covers localized aliases, typed qualifiers and structured errors.
 
+## Persist a statement
+
+Declare the generated schema with `Vocabulary.declare_on(self)` inside your graph definition. Bind a viewer context with `Vocabulary.for(context, storage: :graph)`. Each `session.reify(statement)` returns a fresh node ref. Retrieve it with `session.find(ref)`.
+
+See [graph storage](docs/STORAGE.md) and the [PostgreSQL example](examples/postgresql.rb) for typed links, tenant permissions and transaction boundaries.
+
 ## Refer to a statement
 
 The [executable example](examples/reification.rb) supplies a single-viewer fixture and uses the [incident vocabulary](examples/incident.rb). Run this snippet from the repository root.
@@ -131,7 +137,7 @@ For a second domain, see [book authorship and page counts](examples/library.rb).
 | pglpg | `~> 0.5.0` | CI pins the published 0.5.0 gem |
 | BigDecimal and JSON | BigDecimal 3.1+ and JSON 3.1+ | Exact values and strict JSON decoding |
 | Active Record and pg | Supplied by pglpg | No Rails application |
-| PostgreSQL | 18 or newer for graph storage, following pglpg | The builder requires no database |
+| PostgreSQL | 18 or newer for graph storage, following pglpg | CI exercises the graph adapter on PostgreSQL 18 |
 
 Only the listed CI versions are tested. See the [public API and model](docs/API.md) and [release workflow](docs/RELEASING.md).
 
@@ -140,9 +146,12 @@ Only the listed CI versions are tested. See the [public API and model](docs/API.
 ```sh
 export PGLPG_VERSION=0.5.0
 bundle install
+createdb pglpg_statements_test
+export PGLPG_STATEMENTS_DATABASE_URL=postgresql:///pglpg_statements_test
 bundle exec rspec --order random
+bundle exec ruby examples/postgresql.rb
 bundle cache
 script/check-package --local
 ```
 
-The last command builds the gem, installs it into an isolated consumer bundle from cached packages and loads all six examples. The consumer excludes the source checkout, RSpec and Rails. The repository has its own [changelog](CHANGELOG.md) and [MIT license](LICENSE).
+Use a dedicated test database. Without the database URL, the PostgreSQL examples are skipped. The last command builds the gem, installs it into an isolated consumer bundle from cached packages and loads all seven examples. The consumer excludes the source checkout, RSpec and Rails. The repository has its own [changelog](CHANGELOG.md) and [MIT license](LICENSE).

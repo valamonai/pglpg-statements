@@ -12,7 +12,13 @@ module Pglpg
         freeze
       end
 
+      def declare_on(dsl)
+        GraphSchema.declare(dsl, @definitions.values.flat_map(&:values))
+        nil
+      end
+
       def for(context, storage: nil)
+        storage = GraphStorage.new if storage == :graph
         Session.new(self, context, storage)
       end
 
