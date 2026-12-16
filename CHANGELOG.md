@@ -4,6 +4,7 @@
 
 ### Added
 
+- Versioned statement and scope keys, ordered and unordered qualifiers, exact unit factors and five comparison outcomes. The example adapter checks the full canonical identity on reuse.
 - Explicit unknown and no-value states, exact decimal literals, estimates, one-sided and two-sided bounds, units and optional count restrictions.
 - Source calendar dates, host-supplied Gregorian days, coordinates and precision. A versioned JSON codec round-trips values and statements.
 - Versioned property definitions, localized aliases and exact historical lookup. Both write methods use the recorded version.

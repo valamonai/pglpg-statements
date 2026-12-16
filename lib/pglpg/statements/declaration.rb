@@ -10,6 +10,9 @@ module Pglpg
         @version = version
         @fields = {}
         @qualifiers = {}
+        @ordered_qualifiers = []
+        @scope = {}
+        @conversions = {}
         @labels = {}
         @descriptions = {}
         @aliases = {}
@@ -17,7 +20,18 @@ module Pglpg
 
       def subject(label) = field(:subject, label)
       def object(label) = field(:object, label)
-      def unit(name) = field(:unit, name)
+
+      def unit(name, conversions: {})
+        field(:unit, name)
+        invalid([:unit], "expected a unit conversion map") unless conversions.is_a?(Hash)
+        conversions.each do |source, factor|
+          path = [:unit, source]
+          invalid(path, "expected a distinct source unit symbol") unless source.is_a?(Symbol) && source != name
+          ratio = conversion_ratio(factor)
+          invalid(path, "expected a positive exact conversion factor") unless ratio&.positive?
+          @conversions[source] = ratio
+        end
+      end
 
       def datatype(type, integer: false, minimum: nil)
         field(:datatype, type)
@@ -31,12 +45,16 @@ module Pglpg
         @minimum = minimum
       end
 
-      def qualifier(name, type)
+      def qualifier(name, type, ordered: false, scope: :optional)
         path = [:qualifiers, name]
         invalid(path, "expected a qualifier symbol") unless name.is_a?(Symbol)
         duplicate(path) if @qualifiers.key?(name)
         invalid(path, "unsupported qualifier type") unless TYPES.include?(type)
+        invalid(path, "expected a boolean ordered flag") unless [true, false].include?(ordered)
+        invalid(path, "invalid qualifier scope") unless [:optional, :required, false].include?(scope)
         @qualifiers[name] = type
+        @ordered_qualifiers << name if ordered
+        @scope[name] = scope if scope
       end
 
       def label(**translations) = translate(:labels, @labels, translations)
@@ -55,12 +73,21 @@ module Pglpg
         PropertyDefinition.new(
           id: @id, version: @version, subject: @fields[:subject], object: @fields[:object],
           datatype: @fields[:datatype], unit: @fields[:unit], integer: @integer || false, minimum: @minimum,
-          qualifiers: @qualifiers.freeze,
+          qualifiers: @qualifiers.freeze, ordered_qualifiers: @ordered_qualifiers.freeze,
+          scope: @scope.freeze, conversions: @conversions.freeze,
           labels: @labels.freeze, descriptions: @descriptions.freeze, aliases: @aliases.freeze
         )
       end
 
       private
+
+      def conversion_ratio(factor)
+        return factor if factor.is_a?(Rational)
+
+        Decimal.literal(factor, :factor).to_r
+      rescue ValidationError
+        nil
+      end
 
       def field(name, value)
         duplicate([name]) if @fields.key?(name)

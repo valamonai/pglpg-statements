@@ -34,7 +34,7 @@ abort "unexpected test dependency" if Gem.loaded_specs.key?("rspec")
 abort "database connection" if ActiveRecord::Base.connected?
 spec = Gem.loaded_specs.fetch("pglpg-statements")
 abort "not an installed gem" unless File.realpath(spec.full_gem_path).start_with?(File.realpath(ENV.fetch("BUNDLE_PATH")) + "/")
-%w[incident library reification versions uncertainty].each do |name|
+%w[incident library reification versions uncertainty comparison].each do |name|
   require File.join(spec.full_gem_path, "examples", name)
 end
 abort "database connection" if ActiveRecord::Base.connected?

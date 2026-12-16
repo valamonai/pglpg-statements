@@ -4,10 +4,11 @@ module Pglpg
   module Statements
     # Refs contain graph, kind and ID. Storage checks their visible labels.
     PropertyDefinition = Data.define(:id, :version, :subject, :object, :datatype, :unit,
-                                     :integer, :minimum, :qualifiers, :labels, :descriptions, :aliases) do
+                                     :integer, :minimum, :qualifiers, :ordered_qualifiers, :scope, :conversions,
+                                     :labels, :descriptions, :aliases) do
       def build(subject:, value:, qualifiers: {})
         Values.node!(subject, [:subject])
-        normalized = Values.normalize(datatype || :concept, value, [:value], graph: subject.graph, unit:)
+        normalized = Values.normalize(datatype || :concept, value, [:value], graph: subject.graph, unit:, conversions:)
         validate_quantity!(normalized) if normalized.is_a?(Quantity) && (integer || minimum)
         main = PropertyValue.new(id, normalized)
         Statement.new(subject, main, normalize_qualifiers(qualifiers, subject.graph), version)
@@ -24,6 +25,7 @@ module Pglpg
           number = quantity.public_send(field)
           next unless number
 
+          number = number.to_r * conversions.fetch(quantity.unit, 1)
           if integer && number != number.to_i
             raise ValidationError.new(:invalid_value, [:value, field], "expected an integer count")
           end
