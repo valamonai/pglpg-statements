@@ -64,6 +64,21 @@ Use `values.unknown` for an unspecified existing value, `values.no_value` for ex
 
 See [typed values and JSON](docs/VALUES.md) or run `bundle exec ruby examples/uncertainty.rb` for a bound, an estimate and a Jalali source date.
 
+## Compare statements
+
+```ruby
+require_relative "examples/comparison"
+
+vocabulary = ComparisonExample::Vocabulary
+five = ComparisonExample::Reports.first
+at_least_three = ComparisonExample::AtLeastThree
+
+vocabulary.compare(five, at_least_three)     # => :compatible
+vocabulary.equivalent?(five, at_least_three) # => false
+```
+
+Run `bundle exec ruby examples/comparison.rb` to see how five reports yield four statement identities across three scopes. See [identity and comparison](docs/IDENTITY.md) for qualifier ordering, required scope, exact unit conversions and durable keys.
+
 ## Keep historical statements readable
 
 A property keeps its ID when labels change. Give changes to its meaning or type a new version and retain earlier declarations. New statements use the highest version. Rebuilding an existing statement uses its recorded version.
@@ -130,4 +145,4 @@ bundle cache
 script/check-package --local
 ```
 
-The last command builds the gem, installs it into an isolated consumer bundle from cached packages and loads all five examples. The consumer excludes the source checkout, RSpec and Rails. The repository has its own [changelog](CHANGELOG.md) and [MIT license](LICENSE).
+The last command builds the gem, installs it into an isolated consumer bundle from cached packages and loads all six examples. The consumer excludes the source checkout, RSpec and Rails. The repository has its own [changelog](CHANGELOG.md) and [MIT license](LICENSE).

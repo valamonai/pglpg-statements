@@ -29,8 +29,8 @@ v.quantity(5, min: 3, max: 10, approximate: true)
 - The amount, lower bound and upper bound are independent. At least one must be present. Bounds are inclusive and ordered. Any nominal amount must lie within them. An estimate flag records an explicit approximation without inventing bounds or a midpoint.
 - Read the numbers through `amount`, `min` and `max`. They return an Integer, a BigDecimal or `nil`. Use `amount_literal`, `min_literal` and `max_literal` for the original decimal text. `approximate?` returns a boolean.
 - Pass an Integer, finite BigDecimal or plain signed decimal string to the factory. Supply strings to retain trailing zeros and signs. BigDecimal cannot recover formatting lost before construction. The builder accepts an Integer or BigDecimal directly. Wrap decimal strings with `Values.quantity`. Binary floats, exponent strings, grouping separators and nonfinite values are rejected for quantities.
-- A declared unit fills an omitted unit. The builder rejects conflicting units and performs no conversions. Decimal scale alone determines neither measurement uncertainty nor an interval.
-- Use `datatype :quantity, integer: true, minimum: 0` for nonnegative counts. Each supplied number, including each bound, must satisfy the restrictions. The integer flag tests numerical integrality. The optional minimum is an Integer. Absent bounds stay absent.
+- A declared unit fills an omitted unit. The builder rejects conflicting units unless the property declares an [exact conversion factor](IDENTITY.md). The statement keeps the source unit. Decimal scale alone determines neither measurement uncertainty nor an interval.
+- Use `datatype :quantity, integer: true, minimum: 0` for nonnegative counts. Each supplied number, including each bound, must satisfy the restrictions. The integer flag tests numerical integrality. The optional minimum is an Integer in the declared unit. Absent bounds stay absent.
 
 ## Dates and coordinates
 

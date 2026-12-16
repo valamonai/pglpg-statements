@@ -3,8 +3,8 @@
 require_relative "incident"
 
 module IncidentExample
-  # Single-viewer example fixture. It simulates visible nodes and compares
-  # exact Ruby values. It performs no PostgreSQL writes or semantic matching.
+  # Single-viewer fixture. Check visibility before looking up a canonical
+  # key. No PostgreSQL writes or concurrency guarantees are provided.
   class ExampleStorage
     def initialize(context)
       @context = context
@@ -20,7 +20,8 @@ module IncidentExample
 
     def find_or_create(context, statement, definition:)
       validate!(context, statement, definition)
-      @canonical[statement] ||= allocate_node(statement)
+      key = Vocabulary.identity_key(statement)
+      @canonical[key] ||= allocate_node(statement)
     end
 
     private

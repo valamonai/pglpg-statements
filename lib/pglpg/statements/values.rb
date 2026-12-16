@@ -35,7 +35,7 @@ module Pglpg
         ref
       end
 
-      def self.normalize(type, value, path, graph: nil, unit: nil)
+      def self.normalize(type, value, path, graph: nil, unit: nil, conversions: {})
         return value if special?(value)
 
         case type
@@ -45,7 +45,7 @@ module Pglpg
             return quantity(value, unit:)
           end
           if value.is_a?(Quantity)
-            if unit && value.unit && unit != value.unit
+            if unit && value.unit && unit != value.unit && !conversions.key?(value.unit)
               raise ValidationError.new(:unit_mismatch, path, "unexpected unit")
             end
             return value if value.unit || !unit
