@@ -10,4 +10,4 @@ Before 1.0, minor versions may change the API and storage. Reserve patch release
 4. A maintainer merges the release PR, tags the reviewed commit as `vX.Y.Z`, rebuilds from that tag and publishes the reviewed artifact to RubyGems using MFA.
 5. Verify a fresh consumer can install the published version, then publish release notes and update compatibility guidance.
 
-The S01 prerelease version supports local packaging checks only. CI does not publish gems or create release tags.
+The prerelease version supports local packaging checks only. CI does not publish gems or create release tags.
