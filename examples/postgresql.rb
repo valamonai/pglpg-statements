@@ -8,15 +8,23 @@ module PostgreSQLExample
   end
 
   # A small tenant policy for this example. The host determines the viewer.
+  Viewer = Data.define(:tenant_id, :importer)
+
   module Policy
-    def self.node(table, viewer) = table[:tenant_id].eq(viewer)
-    def self.edge(table, viewer) = table[:tenant_id].eq(viewer)
-    def self.authorize?(request) = request.attrs[:tenant_id] == request.viewer
+    def self.node(table, viewer) = table[:tenant_id].eq(viewer.tenant_id)
+    def self.edge(table, viewer) = table[:tenant_id].eq(viewer.tenant_id)
+
+    def self.authorize?(request)
+      return false unless request.attrs[:tenant_id] == request.viewer.tenant_id
+      return true unless request.properties.key?(:identity_domain)
+
+      request.properties[:identity_domain] == request.viewer.tenant_id.to_s
+    end
   end
 
   Vocabulary = IncidentExample::Vocabulary
   Graph = Pglpg::Graph.define(:statement_example, visibility: Policy, write_policy: Policy,
-                                                   connection_class: Database) do
+                              connection_class: Database, trusted_writer_allowed: ->(ctx) { ctx.viewer.importer }) do
     column :tenant_id, :integer, null: false
     node :Incident
     node :Location
@@ -29,12 +37,13 @@ module PostgreSQLExample
     Database.establish_connection(url)
     Database.transaction do
       Graph.storage.create!
-      context = Graph.for(viewer: 7)
-      attrs = { tenant_id: 7 }
+      context = Graph.for(viewer: Viewer.new(7, true))
+      attrs = { tenant_id: context.viewer.tenant_id }
       incident = context.insert_node(:Incident, attrs:)
       city = context.insert_node(:Location, attrs:)
       population = context.insert_node(:Concept, attrs:)
-      storage = Pglpg::Statements::GraphStorage.new(node_attrs: attrs, edge_attrs: attrs)
+      storage = Pglpg::Statements::GraphStorage.new(domain: context.viewer.tenant_id.to_s,
+                                                    node_attrs: attrs, edge_attrs: attrs)
       session = Vocabulary.for(context, storage:)
 
       place = session.build(subject: incident, property: :occurred_at, value: city)
@@ -44,7 +53,12 @@ module PostgreSQLExample
         restored = session.find(ref)
         raise "statement did not round-trip" unless restored&.statement == statement
 
-        puts "#{ref} records #{restored.statement.property}"
+        canonical = session.find_or_create(statement)
+        raise "reused an independent occurrence" if ref == canonical
+        raise "retry created a duplicate" unless session.find_or_create(statement) == canonical
+        raise "canonical value changed" unless session.find(canonical)&.statement == statement
+
+        puts "#{restored.statement.property} has occurrence #{ref} and canonical ref #{canonical}"
       end
 
       # This standalone example leaves no tables or records behind.

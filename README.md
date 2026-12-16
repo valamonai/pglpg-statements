@@ -103,7 +103,9 @@ Run `bundle exec ruby examples/versions.rb` to compare both versions. The [publi
 
 Declare the generated schema with `Vocabulary.declare_on(self)` inside your graph definition. Bind a viewer context with `Vocabulary.for(context, storage: :graph)`. Each `session.reify(statement)` returns a fresh node ref. Retrieve it with `session.find(ref)`.
 
-See [graph storage](docs/STORAGE.md) and the [PostgreSQL example](examples/postgresql.rb) for typed links, tenant permissions and transaction boundaries.
+For an authorized importer, `session.find_or_create(statement)` returns a single canonical ref across retries and concurrent writers. Two reports of five people injured can share that ref. A report of three gets a different ref. Independent occurrences remain separate.
+
+See [graph storage](docs/STORAGE.md) and the [PostgreSQL example](examples/postgresql.rb) for the trusted writer grant, tenant-specific domains and transaction boundaries. For an existing graph, [install the new constraints](docs/STORAGE.md#upgrade-and-backfill) before enabling canonical writes.
 
 ## Refer to a statement
 
@@ -154,4 +156,4 @@ bundle cache
 script/check-package --local
 ```
 
-Use a dedicated test database. Without the database URL, the PostgreSQL examples are skipped. The last command builds the gem, installs it into an isolated consumer bundle from cached packages and loads all seven examples. The consumer excludes the source checkout, RSpec and Rails. The repository has its own [changelog](CHANGELOG.md) and [MIT license](LICENSE).
+Use a dedicated test database. The concurrency tests commit their own tables, use separate connections and drop their fixtures afterward. Without the database URL, the PostgreSQL examples are skipped. The last command builds the gem, installs it into an isolated consumer bundle from cached packages and loads all seven examples. The consumer excludes the source checkout, RSpec and Rails. The repository has its own [changelog](CHANGELOG.md) and [MIT license](LICENSE).

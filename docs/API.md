@@ -79,7 +79,7 @@ Use `vocabulary.compare(left, right)`, `equivalent?` and `compatible?` within on
 
 ## Binding and reification
 
-Use `vocabulary.declare_on(self)` in the graph DSL and `vocabulary.for(context, storage: :graph)` for independent reification and lookup. See [PostgreSQL storage](STORAGE.md) for the generated schema, application columns and rollback behavior.
+Use `vocabulary.declare_on(self)` in the graph DSL and `vocabulary.for(context, storage: :graph)` for reification, lookup and canonical reuse. See [PostgreSQL storage](STORAGE.md) for the generated schema, application columns and rollback behavior.
 
 `vocabulary.for(context, storage: adapter)` returns a session bound to a `Pglpg::Context`. Its `build` method also checks the context graph. Binding without an adapter allows building. A write then raises `Pglpg::Statements::StorageRequired`.
 
@@ -87,9 +87,13 @@ Use `vocabulary.declare_on(self)` in the graph DSL and `vocabulary.for(context, 
 | --- | --- | --- |
 | `session.reify(statement)` | Fresh occurrence on every call | New node ref |
 | `session.find(ref)` | Read one visible occurrence | `Record` with `ref` and `statement`, or `nil` |
-| `session.find_or_create(statement)` | Canonical reuse in a supporting host adapter | Existing or new node ref |
+| `session.find_or_create(statement)` | Reuse by normalized identity in the graph or a supporting host adapter | Existing or new node ref |
 
 A distinct occurrence stays separate from the canonical set. Reification records a proposition without asserting it. Use a returned node ref wherever a declaration permits `subject :Statement` or `object :Statement`. This works at subsequent levels too. An in-memory Statement has no graph identity. Passing one as a node raises `ArgumentError`.
+
+The graph adapter requires the context's trusted writer grant on every `find_or_create` call. The graph-wide default is suitable for one identity domain. To partition reuse, supply `GraphStorage.new(domain: domain, node_attrs: attrs, edge_attrs: attrs)` as the storage adapter. Derive the domain from authorized application state. Keep the same domain for lookup. Independent occurrences have no domain key.
+
+See [canonical reuse](STORAGE.md#canonical-reuse) for the transaction, policy and collision rules and [upgrade and backfill](STORAGE.md#upgrade-and-backfill) before migrating an existing graph.
 
 ### Storage boundary
 
@@ -109,5 +113,4 @@ The in-memory example adapter has one viewer and a fixed set of fixture nodes. I
 
 The following items describe the roadmap. They are unavailable in this prerelease.
 
-- S06 adds concurrency-safe canonical reuse.
 - S07 adds authorized reads and typed queries. S08 verifies the release candidate and its migration and performance guidance.
