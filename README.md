@@ -44,6 +44,26 @@ count.value.unit    # => :person
 
 A vocabulary is independent of the graph, the viewer and the storage policy. A ref constructed with `graph.ref` identifies a node by ID. It neither creates the node nor checks who can see it.
 
+## Preserve what a source actually says
+
+```ruby
+require "pglpg/statements"
+
+values = Pglpg::Statements::Values
+codec = Pglpg::Statements::Codec
+count = codec.load(codec.dump(values.quantity(min: 5, unit: :person)))
+count.min     # => 5
+count.amount  # => nil
+count.max     # => nil
+
+distance = values.quantity("1.2300", unit: :km, approximate: true)
+distance.amount_literal  # => "1.2300"
+```
+
+Use `values.unknown` for an unspecified existing value, `values.no_value` for explicit absence and `values.quantity(0)` for an exact zero. Omit the statement when nothing was reported.
+
+See [typed values and JSON](docs/VALUES.md) or run `bundle exec ruby examples/uncertainty.rb` for a bound, an estimate and a Jalali source date.
+
 ## Keep historical statements readable
 
 A property keeps its ID when labels change. Give changes to its meaning or type a new version and retain earlier declarations. New statements use the highest version. Rebuilding an existing statement uses its recorded version.
@@ -94,6 +114,7 @@ For a second domain, see [book authorship and page counts](examples/library.rb).
 | --- | --- | --- |
 | Ruby | 4.0 or newer | CI uses Ruby 4.0 |
 | pglpg | `~> 0.5.0` | CI pins the published 0.5.0 gem |
+| BigDecimal and JSON | BigDecimal 3.1+ and JSON 3.1+ | Exact values and strict JSON decoding |
 | Active Record and pg | Supplied by pglpg | No Rails application |
 | PostgreSQL | 18 or newer for graph storage, following pglpg | The builder requires no database |
 
@@ -109,4 +130,4 @@ bundle cache
 script/check-package --local
 ```
 
-The last command builds the gem, installs it into an isolated consumer bundle from cached packages and loads all four examples. The consumer excludes the source checkout, RSpec and Rails. The repository has its own [changelog](CHANGELOG.md) and [MIT license](LICENSE).
+The last command builds the gem, installs it into an isolated consumer bundle from cached packages and loads all five examples. The consumer excludes the source checkout, RSpec and Rails. The repository has its own [changelog](CHANGELOG.md) and [MIT license](LICENSE).

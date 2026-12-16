@@ -12,7 +12,7 @@ module IncidentExample
 
     property :injured_count do
       subject :Incident
-      datatype :quantity
+      datatype :quantity, integer: true, minimum: 0
       unit :person
       qualifier :population, :concept
       qualifier :as_of, :datetime

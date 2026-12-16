@@ -3,7 +3,7 @@
 module Pglpg
   module Statements
     class Declaration
-      TYPES = %i[quantity string concept datetime date].freeze
+      TYPES = %i[quantity string concept datetime date coordinates].freeze
 
       def initialize(id, version)
         @id = id
@@ -17,8 +17,19 @@ module Pglpg
 
       def subject(label) = field(:subject, label)
       def object(label) = field(:object, label)
-      def datatype(type) = field(:datatype, type)
       def unit(name) = field(:unit, name)
+
+      def datatype(type, integer: false, minimum: nil)
+        field(:datatype, type)
+        unless [true, false].include?(integer) && (minimum.nil? || minimum.is_a?(Integer))
+          invalid([:datatype], "expected an integer flag and an optional integer minimum")
+        end
+        if type != :quantity && (integer || minimum)
+          invalid([:datatype], "numeric restrictions require a quantity")
+        end
+        @integer = integer
+        @minimum = minimum
+      end
 
       def qualifier(name, type)
         path = [:qualifiers, name]
@@ -43,7 +54,8 @@ module Pglpg
 
         PropertyDefinition.new(
           id: @id, version: @version, subject: @fields[:subject], object: @fields[:object],
-          datatype: @fields[:datatype], unit: @fields[:unit], qualifiers: @qualifiers.freeze,
+          datatype: @fields[:datatype], unit: @fields[:unit], integer: @integer || false, minimum: @minimum,
+          qualifiers: @qualifiers.freeze,
           labels: @labels.freeze, descriptions: @descriptions.freeze, aliases: @aliases.freeze
         )
       end

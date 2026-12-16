@@ -16,13 +16,14 @@
 | Declaration | Accepted input | Result |
 | --- | --- | --- |
 | `object :Location`, `object :Statement` or another node label | Same-graph node ref | `Pglpg::Ref` |
-| `datatype :quantity` | Integer or `Pglpg::Statements::Values.quantity(5, unit: :person)` | Exact `Quantity` with amount and unit |
+| `datatype :quantity` | Integer, finite BigDecimal or `Values.quantity(...)` | `Quantity` with optional unit and bounds |
 | `datatype :string` | String | Frozen string |
-| `datatype :date` | Date | Frozen date |
+| `datatype :date` | Date or `Values.date(...)` | Frozen Date or `CalendarDate` |
+| `datatype :coordinates` | `Values.coordinates(...)` | `Coordinates` with an optional angular precision |
 | `datatype :datetime` | Time | Frozen time |
 | `datatype :concept` | Same-graph node ref | `Pglpg::Ref` |
 
-A declared unit supplies a missing unit. A conflicting unit raises `ValidationError`. Zero is a value. Omit a proposition when nothing was reported. Passing `nil` is invalid. The builder has no implicit conversion of text, estimates, absence or unknown values.
+A declared unit supplies a missing unit. A conflicting unit raises `ValidationError`. Passing `nil` is invalid. All value positions allow `Values.unknown` and `Values.no_value`. Subjects always require node refs. See [typed values and JSON](VALUES.md) for counts, uncertainty, source calendars, precision and the codec.
 
 Declare qualifiers on the enclosing property. Pass a hash for a single value per name. To retain repetitions and order, use an array.
 
@@ -52,9 +53,9 @@ Register each supported version in the same vocabulary. A symbolic property ID a
 
 The [versioning example](../examples/versions.rb) changes a book's extent from a string to a page count. The edition qualifier also changes type. Both write methods revalidate against the recorded version and pass that exact definition to storage. An unavailable version fails explicitly.
 
-A definition exposes `id`, `version`, `subject`, `object`, `datatype`, `unit`, `qualifiers`, `labels`, `descriptions` and `aliases`. Declare translations using locale symbols and strings. Aliases take arrays, for example `aliases en: ["Page count", "Length"]`. Metadata is copied and frozen. Statements store the ID and version independently of display text.
+A definition exposes `id`, `version`, `subject`, `object`, `datatype`, `unit`, `integer`, `minimum`, `qualifiers`, `labels`, `descriptions` and `aliases`. Declare translations using locale symbols and strings. Aliases take arrays, for example `aliases en: ["Page count", "Length"]`. Metadata is copied and frozen. Statements store the ID and version independently of display text.
 
-`to_attributes` returns a fresh Ruby hash containing typed objects for the builder. This is an in-memory round trip. A durable interchange format belongs to the value codecs. Treat published definitions as immutable. The registry can detect duplicate versions within a declaration, but it cannot detect a historical declaration being rewritten between deployments.
+`to_attributes` returns a fresh Ruby hash containing typed objects for the builder. This is an in-memory round trip. Use [Codec](VALUES.md) to serialize a statement to JSON with the original definition version. Treat published definitions as immutable. The registry can detect duplicate versions within a declaration, but it cannot detect a historical declaration being rewritten between deployments.
 
 ## Validation errors
 
@@ -99,7 +100,6 @@ The example adapter has one viewer and a fixed set of fixture nodes. It uses str
 
 The following items describe the roadmap. They are unavailable in this prerelease.
 
-- S03 adds typed uncertainty, bounds, precise calendars, coordinates, explicit unknown and explicit absence.
 - S04 specifies semantic identity and comparison. Ruby equality alone cannot decide whether two qualified claims mean the same thing.
 - S05 adds schema declarations and ordinary graph-backed statement nodes. S06 adds concurrency-safe canonical reuse.
 - S07 adds authorized reads and typed queries. S08 verifies the release candidate and its migration and performance guidance.
