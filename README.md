@@ -1,0 +1,92 @@
+# pglpg-statements
+
+Build a proposition once, then refer to it from another statement. A location can be a graph node and an injury count can be a number. Both use the same Ruby interface.
+
+This is the **unreleased S01 contract** for [pglpg](https://github.com/valamonai/pglpg/tree/v0.5.0). The vocabulary and builder work without Rails or a database. The two write methods delegate to an explicit storage adapter. The examples use a fixture. Native PostgreSQL storage and concurrency guarantees are planned separately.
+
+## Quick start
+
+From this checkout run `bundle install` and `bundle exec ruby examples/incident.rb`. In a consumer Gemfile use `gem "pglpg-statements", path: "../pglpg-statements"` while developing locally.
+
+```ruby
+require "pglpg/statements"
+
+Vocabulary = Pglpg::Statements.define do
+  property :occurred_at do
+    subject :Incident
+    object :Location
+    label en: "Occurred at"
+  end
+
+  property :injured_count do
+    subject :Incident
+    datatype :quantity
+    unit :person
+    qualifier :as_of, :datetime
+  end
+end
+
+graph = Pglpg::Graph.define(:incidents) do
+  node :Incident
+  node :Location
+end
+
+incident = graph.ref(:node, 1)
+cedar_hill = graph.ref(:node, 2)
+
+place = Vocabulary.build(subject: incident, property: :occurred_at, value: cedar_hill)
+count = Vocabulary.build(subject: incident, property: :injured_count, value: 5)
+
+place.value         # => cedar_hill
+count.value.amount  # => 5
+count.value.unit    # => :person
+```
+
+A vocabulary is independent of the graph, the viewer and the storage policy. A ref constructed with `graph.ref` identifies a node by ID. It neither creates the node nor checks who can see it.
+
+## Refer to a statement
+
+The [executable example](examples/reification.rb) supplies a single-viewer fixture and uses the [incident vocabulary](examples/incident.rb). Run this snippet from the repository root.
+
+```ruby
+require_relative "examples/reification"
+
+store = IncidentExample::Statements
+count = IncidentExample::Injuries
+document = IncidentExample::Document
+
+ref = store.find_or_create(count) # reuse the canonical node
+occurrence = store.reify(count)   # create a distinct node each time
+
+about_count = store.build(subject: ref, property: :described_by, value: document)
+about_document = store.build(subject: document, property: :discusses, value: ref)
+store.reify(about_count)
+store.reify(about_document)
+```
+
+An existing statement node can appear in either position. Each level uses an ordinary node ref. None of these operations establishes truth, approves evidence or creates a direct fact edge.
+
+For a second domain, see [book authorship and page counts](examples/library.rb).
+
+## Compatibility
+
+| Component | Contract | S01 verification |
+| --- | --- | --- |
+| Ruby | 4.0 or newer | CI uses Ruby 4.0 |
+| pglpg | `~> 0.5.0` | CI pins the published 0.5.0 gem |
+| Active Record and pg | Supplied by pglpg | No Rails application |
+| PostgreSQL | 18 or newer for graph storage, following pglpg | No database required or accessed in S01 |
+
+Only the listed CI versions are tested. See the [public API and model](docs/API.md) and [release workflow](docs/RELEASING.md).
+
+## Verify
+
+```sh
+export PGLPG_VERSION=0.5.0
+bundle install
+bundle exec rspec --order random
+bundle cache
+script/check-package --local
+```
+
+The last command builds the gem, installs it into an isolated consumer bundle from cached packages and loads all three examples. The consumer excludes the source checkout, RSpec and Rails. The repository has its own [changelog](CHANGELOG.md) and [MIT license](LICENSE).

@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+consumer="$(mktemp -d)"
+trap 'rm -rf "$consumer"' EXIT
+
+mkdir -p "$consumer/vendor/cache"
+version="$(ruby -r./lib/pglpg/statements/version -e 'print Pglpg::Statements::VERSION')"
+gem build pglpg-statements.gemspec --output "$consumer/vendor/cache/pglpg-statements-$version.gem"
+
+# Resolve only release artifacts. Use cached .gem files for offline runs.
+if [[ -d vendor/cache ]]; then
+  cp vendor/cache/*.gem "$consumer/vendor/cache/"
+fi
+cd "$consumer"
+unset BUNDLE_GEMFILE BUNDLE_APP_CONFIG BUNDLE_FROZEN BUNDLE_DEPLOYMENT RUBYLIB RUBYOPT
+export BUNDLE_PATH="$consumer/bundle" BUNDLE_IGNORE_CONFIG=1
+export PGLPG_VERSION="${PGLPG_VERSION:-0.5.0}" PGHOST="$consumer/no-database"
+unset DATABASE_URL PGLPG_DATABASE_URL
+cat > Gemfile <<GEMS
+source "https://rubygems.org"
+gem "pglpg", "$PGLPG_VERSION"
+gem "pglpg-statements", "$version"
+GEMS
+
+bundle install "$@"
+bundle exec ruby <<'RUBY'
+require "pglpg/statements"
+require "pglpg-statements"
+abort "wrong core version" unless Pglpg::VERSION == ENV.fetch("PGLPG_VERSION")
+abort "unexpected Rails dependency" if Gem.loaded_specs.key?("rails") || defined?(Rails)
+abort "unexpected test dependency" if Gem.loaded_specs.key?("rspec")
+abort "database connection" if ActiveRecord::Base.connected?
+spec = Gem.loaded_specs.fetch("pglpg-statements")
+abort "not an installed gem" unless File.realpath(spec.full_gem_path).start_with?(File.realpath(ENV.fetch("BUNDLE_PATH")) + "/")
+%w[incident library reification].each do |name|
+  require File.join(spec.full_gem_path, "examples", name)
+end
+abort "database connection" if ActiveRecord::Base.connected?
+puts "Installed #{spec.full_name} with pglpg #{Pglpg::VERSION} without Rails or a database"
+RUBY

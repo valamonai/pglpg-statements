@@ -1,0 +1,74 @@
+# Public contract
+
+## Boundaries
+
+- **pglpg** owns graph schemas, node and edge references, visibility, query execution and PostgreSQL storage.
+- **pglpg-statements** describes propositions. Its vocabulary and statement values are independent of any particular graph schema or viewer. A session binds them to a pglpg context.
+- **pglpg-knowledge** is a planned consumer that owns claims, evidence, source attribution, provenance, review and accepted views. It is outside this gem's dependency graph.
+- **The application** defines properties and labels, chooses identity domains and authorization policies, and decides what counts as evidence.
+
+## Vocabulary and values
+
+`Pglpg::Statements.define { ... }` returns an immutable vocabulary. Each `property :name, version: 1` takes a subject label and exactly one object label or datatype. Use symbols for identifiers. Labels and descriptions accept translations such as `label en: "Location", fa: "مکان"`. Display text can change independently of the property name.
+
+`vocabulary.build(subject:, property:, value:, qualifiers: {})` returns a frozen `Statement`. Its readers are `subject`, `main_value`, `qualifiers`, `definition_version`, `property` and `value`. The main value and each qualifier are `PropertyValue` objects with `property` and `value` readers. Use the builder to validate inputs.
+
+| Declaration | Accepted input in S01 | Result |
+| --- | --- | --- |
+| `object :Location`, `object :Statement` or another node label | Same-graph node ref | `Pglpg::Ref` |
+| `datatype :quantity` | Integer or `Pglpg::Statements::Values.quantity(5, unit: :person)` | Exact `Quantity` with amount and unit |
+| `datatype :string` | String | Frozen string |
+| `datatype :date` | Date | Frozen date |
+| `datatype :datetime` | Time | Frozen time |
+| `datatype :concept` | Same-graph node ref | `Pglpg::Ref` |
+
+A declared unit supplies a missing unit. A conflicting unit raises `ArgumentError`. Zero is a value. Omit a proposition when nothing was reported. Passing `nil` is invalid. S01 has no implicit conversion of text, estimates, absence or unknown values.
+
+Declare qualifiers on the enclosing property. Pass a hash for a single value per name. To retain repetitions and order, use an array.
+
+```ruby
+# The incident example declares both :population and :as_of.
+qualifiers = [
+  vocabulary.property_value(:population, children),
+  vocabulary.property_value(:population, adults),
+  vocabulary.property_value(:as_of, Time.utc(2026, 12, 15, 18))
+]
+count = vocabulary.build(subject: incident, property: :injured_count, value: 5, qualifiers:)
+```
+
+A standalone qualifier name must have one unambiguous datatype across the vocabulary. Unknown properties, invalid values, unknown qualifiers, edges and cross-graph refs raise `ArgumentError`. Building performs no reads. The declared labels are checked during storage because a bare node ref carries no label.
+
+## Binding and reification
+
+`vocabulary.for(context, storage: adapter)` returns a session bound to a `Pglpg::Context`. Its `build` method also checks the context graph. Binding without an adapter allows building. A write then raises `Pglpg::Statements::StorageRequired`.
+
+| Method | Intended identity | Result |
+| --- | --- | --- |
+| `session.reify(statement)` | Fresh occurrence on every call | New node ref |
+| `session.find_or_create(statement)` | Reuse the canonical node in the authorized identity domain | Existing or new node ref |
+
+A distinct occurrence stays separate from the canonical set. Reification records a proposition without asserting it. Use a returned node ref wherever a declaration permits `subject :Statement` or `object :Statement`. This works at subsequent levels too. An in-memory Statement has no graph identity. Passing one as a node raises `ArgumentError`.
+
+### S01 storage boundary
+
+The host implements `reify(context, statement, definition:)` and `find_or_create(context, statement, definition:)`. The definition exposes `subject`, `object`, `datatype`, `unit`, `qualifiers`, `version`, `labels` and `descriptions`. The session revalidates the statement, forwards the original viewer context and checks that the adapter returns a node ref in the bound graph.
+
+The adapter must validate visible node types and permissions, including on canonical hits and referenced statements. It owns atomic writes and identity scope. A hidden record must remain indistinguishable from a missing one. A returned ref alone proves neither authorization nor persistence.
+
+The example adapter has one viewer and a fixed set of fixture nodes. It uses structural equality and in-memory counters. It has no concurrency, durability or production authorization guarantees. The gem never selects it automatically.
+
+## Model comparisons
+
+[RDF 1.2 Concepts, section 1.5](https://www.w3.org/TR/rdf12-concepts/) distinguishes a triple term from an assertion of that triple. A reifier can be referenced in further triples. Here the addressable resource is a pglpg node. The gem defines no RDF serialization, IRI mapping, entailment or SPARQL semantics.
+
+[Wikibase's data model](https://www.mediawiki.org/wiki/Wikibase/DataModel) inspired the property-value pair, qualified statements and separation of stable identities from translated labels. A Wikibase statement can carry references and rank. This library keeps evidence and review decisions in the knowledge layer. An application can retain several occurrences of the same proposition, or opt into canonical reuse.
+
+## Planned work outside S01
+
+The following items describe the roadmap. They are unavailable in this prerelease.
+
+- S02 adds definition history and structured validation errors.
+- S03 adds typed uncertainty, bounds, precise calendars, coordinates, explicit unknown and explicit absence.
+- S04 specifies semantic identity and comparison. Ruby equality alone cannot decide whether two qualified claims mean the same thing.
+- S05 adds schema declarations and ordinary graph-backed statement nodes. S06 adds concurrency-safe canonical reuse.
+- S07 adds authorized reads and typed queries. S08 verifies the release candidate and its migration and performance guidance.
