@@ -4,6 +4,8 @@
 
 ### Added
 
+- Explicit unknown and no-value states, exact decimal literals, estimates, one-sided and two-sided bounds, units and optional count restrictions.
+- Source calendar dates, host-supplied Gregorian days, coordinates and precision. A versioned JSON codec round-trips values and statements.
 - Versioned property definitions, localized aliases and exact historical lookup. Both write methods use the recorded version.
 - Typed in-memory round trips via `Statement#to_attributes` and structured `ValidationError` codes and field paths.
 - Independent vocabulary and immutable statement builder for node references, exact integer quantities and typed qualifiers.

@@ -30,7 +30,7 @@ module IncidentExample
       unless @labels[statement.subject] == definition.subject
         raise Pglpg::Statements::ValidationError.new(:invalid_ref, [:subject], "invalid subject")
       end
-      if definition.object && @labels[statement.value] != definition.object
+      if definition.object && !Pglpg::Statements::Values.special?(statement.value) && @labels[statement.value] != definition.object
         raise Pglpg::Statements::ValidationError.new(:invalid_ref, [:value], "invalid object")
       end
       statement.qualifiers.each_with_index do |pair, index|
