@@ -68,8 +68,9 @@ module Pglpg
             { "type" => "coordinates", "latitude" => value.latitude_literal, "longitude" => value.longitude_literal,
               "precision" => value.precision_literal, "globe" => value.globe.to_s }
           when CalendarDate
+            # The decoder reads proleptic Gregorian dates. Convert the same absolute day before formatting.
             { "type" => "calendar_date", "literal" => value.literal, "calendar" => value.calendar.to_s,
-              "precision" => value.precision&.to_s, "gregorian" => value.gregorian&.iso8601 }
+              "precision" => value.precision&.to_s, "gregorian" => value.gregorian&.gregorian&.iso8601 }
           when Time
             unless value.utc_offset.is_a?(Integer)
               raise ValidationError.new(:unsupported_conversion, [:offset], "expected a whole-second time offset")

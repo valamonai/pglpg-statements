@@ -9,6 +9,11 @@ First standalone release for pglpg 0.5.0. Requires Ruby 4.0 or later. Graph stor
 - Applications using the original independent occurrence schema must [sync constraints](docs/STORAGE.md#upgrade-and-backfill) before enabling canonical writes. Keep existing refs and any citations. Graphs that already have the canonical key need no schema changes.
 - Choose one identity authority. For graph-backed canonical writes, enable the trusted writer grant for authorized importers and use a stable identity domain.
 
+### Fixed
+
+- Preserve the absolute day and canonical identity of historical calendar mappings across serialization. For development data written with a pre-reform mapping, verify the mapped day against the original source before backfill. The previous encoding omitted the calendar reform setting.
+- Keep the build Ruby active when verifying the gem in an isolated consumer.
+
 ### Added
 
 - [Typed statement queries](docs/QUERIES.md) with viewer-scoped MATCH patterns, batched link loading, deterministic pages and counts over complete statements.

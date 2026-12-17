@@ -22,6 +22,9 @@ if [[ -d vendor/cache ]]; then
   cp vendor/cache/*.gem "$consumer/vendor/cache/"
 fi
 cp "$artifact" "$consumer/vendor/cache/"
+# Resolve version-manager shims while the checkout still selects the build Ruby.
+build_ruby="$(ruby -rrbconfig -e 'print File.realpath(RbConfig.ruby)')"
+export PATH="$(dirname "$build_ruby"):$PATH"
 cd "$consumer"
 database_url="${PGLPG_STATEMENTS_DATABASE_URL:-}"
 unset DATABASE_URL PGLPG_DATABASE_URL PGLPG_STATEMENTS_DATABASE_URL SOURCE_DATE_EPOCH
@@ -36,7 +39,9 @@ GEMS
 
 bundle install "$@"
 cmp "$artifact" "vendor/cache/$(basename "$artifact")"
-PGHOST="$consumer/no-database" bundle exec ruby - "$version" <<'RUBY'
+PGHOST="$consumer/no-database" bundle exec ruby - "$version" "$build_ruby" <<'RUBY'
+require "rbconfig"
+abort "consumer switched Ruby interpreters" unless File.identical?(RbConfig.ruby, ARGV.fetch(1))
 require "pglpg/statements"
 require "pglpg-statements"
 abort "wrong core version" unless Pglpg::VERSION == ENV.fetch("PGLPG_VERSION")

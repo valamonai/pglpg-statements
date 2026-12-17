@@ -46,7 +46,7 @@ point = v.coordinates("35.68920", "51.3890", precision: "0.001", globe: :earth)
 
 `CalendarDate` keeps `literal`, `calendar`, `precision` and an optional host-supplied `gregorian` day. The default calendar is Gregorian. Source precision can be `:year`, `:month`, `:day` or `nil` for unknown. Gregorian literals use YYYY, YYYY-MM or YYYY-MM-DD. The literal must contain at least the declared precision. The host validates other calendar systems and supplies a corresponding Gregorian Date when available.
 
-`to_date` returns a day only for day-level Gregorian input or a host-mapped day. Partial dates, missing precision and unmapped calendars raise `ValidationError` with code `:unsupported_conversion`. The gem preserves the original source digits. It does no Jalali arithmetic.
+`to_date` returns a day only for day-level Gregorian input or a host-mapped day. Partial dates, missing precision and unmapped calendars raise `ValidationError` with code `:unsupported_conversion`. The gem preserves the original source digits. The codec writes the mapped day in the proleptic Gregorian calendar, preserving the absolute day even when Ruby uses a historical calendar reform date. It does no Jalali arithmetic.
 
 Coordinates use degrees. Latitude ranges from −90 to 90, longitude from −180 to 180. The globe defaults to `:earth`. A supplied precision must be positive and is expressed in degrees. An omitted precision stays unknown. Decimal strings retain their spelling through `latitude_literal`, `longitude_literal` and `precision_literal`. Coordinates also accept finite floats using their Ruby decimal spelling.
 
