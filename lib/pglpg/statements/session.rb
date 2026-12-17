@@ -24,6 +24,13 @@ module Pglpg
         statement
       end
 
+      def query(property, definition_version: nil)
+        require_storage!(:query)
+        options = definition_version.nil? ? {} : { version: definition_version }
+        definition = @vocabulary.definition_for(property, **options)
+        @storage.query(@context, definition:)
+      end
+
       def find(ref)
         require_storage!(:find)
         check_graph!(ref, :ref)

@@ -53,7 +53,7 @@ Register each supported version in the same vocabulary. A symbolic property ID a
 
 The [versioning example](../examples/versions.rb) changes a book's extent from a string to a page count. The edition qualifier also changes type. Both write methods revalidate against the recorded version and pass that exact definition to storage. An unavailable version fails explicitly.
 
-A definition exposes `id`, `version`, `subject`, `object`, `datatype`, `unit`, `integer`, `minimum`, `conversions`, `qualifiers`, `ordered_qualifiers`, `scope`, `labels`, `descriptions` and `aliases`. Declare translations using locale symbols and strings. Aliases take arrays, for example `aliases en: ["Page count", "Length"]`. Metadata is copied and frozen. Statements store the ID and version independently of display text.
+Use `definition.main_value(value, graph: graph.name)` to validate and snapshot a main `PropertyValue` without a subject. A definition exposes `id`, `version`, `subject`, `object`, `datatype`, `unit`, `integer`, `minimum`, `conversions`, `qualifiers`, `ordered_qualifiers`, `scope`, `labels`, `descriptions` and `aliases`. Declare translations using locale symbols and strings. Aliases take arrays, for example `aliases en: ["Page count", "Length"]`. Metadata is copied and frozen. Statements store the ID and version independently of display text.
 
 `to_attributes` returns a fresh Ruby hash containing typed objects for the builder. This is an in-memory round trip. Use [Codec](VALUES.md) to serialize a statement to JSON with the original definition version. Treat published definitions as immutable. The registry can detect duplicate versions within a declaration, but it cannot detect a historical declaration being rewritten between deployments.
 
@@ -79,13 +79,14 @@ Use `vocabulary.compare(left, right)`, `equivalent?` and `compatible?` within on
 
 ## Binding and reification
 
-Use `vocabulary.declare_on(self)` in the graph DSL and `vocabulary.for(context, storage: :graph)` for reification, lookup and canonical reuse. See [PostgreSQL storage](STORAGE.md) for the generated schema, application columns and rollback behavior.
+Use `vocabulary.declare_on(self)` in the graph DSL and `vocabulary.for(context, storage: :graph)` for reification, lookup, canonical reuse and queries. See [PostgreSQL storage](STORAGE.md) for the generated schema, application columns and rollback behavior.
 
 `vocabulary.for(context, storage: adapter)` returns a session bound to a `Pglpg::Context`. Its `build` method also checks the context graph. Binding without an adapter allows building. A write then raises `Pglpg::Statements::StorageRequired`.
 
 | Method | Intended identity | Result |
 | --- | --- | --- |
 | `session.reify(statement)` | Fresh occurrence on every call | New node ref |
+| `session.query(property, definition_version: nil)` | [Query one property](QUERIES.md) using the latest or a specified definition | Lazy, viewer-bound query returning records |
 | `session.find(ref)` | Read one visible occurrence | `Record` with `ref` and `statement`, or `nil` |
 | `session.find_or_create(statement)` | Reuse by normalized identity in the graph or a supporting host adapter | Existing or new node ref |
 
@@ -97,7 +98,7 @@ See [canonical reuse](STORAGE.md#canonical-reuse) for the transaction, policy an
 
 ### Storage boundary
 
-A host adapter can implement `reify(context, statement, definition:)`, `find(context, ref, vocabulary:)` and `find_or_create(context, statement, definition:)`. Missing capabilities raise `StorageRequired`. The session revalidates the statement, forwards the original viewer context and checks that the adapter returns a node ref in the bound graph.
+A host adapter can implement `query(context, definition:)`, `reify(context, statement, definition:)`, `find(context, ref, vocabulary:)` and `find_or_create(context, statement, definition:)`. Missing capabilities raise `StorageRequired`. The session revalidates the statement, forwards the original viewer context and checks that the adapter returns a node ref in the bound graph.
 
 The adapter must validate visible node types and permissions, including on canonical hits and referenced statements. It owns atomic writes and identity scope. A hidden record must remain indistinguishable from a missing one. A returned ref alone proves neither authorization nor persistence.
 
@@ -111,6 +112,4 @@ The in-memory example adapter has one viewer and a fixed set of fixture nodes. I
 
 ## Planned work
 
-The following items describe the roadmap. They are unavailable in this prerelease.
-
-- S07 adds authorized reads and typed queries. S08 verifies the release candidate and its migration and performance guidance.
+S08 verifies the release candidate and its migration and performance guidance.

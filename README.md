@@ -2,7 +2,7 @@
 
 Build a proposition once, then refer to it from another statement. A location can be a graph node and an injury count can be a number. Both use the same Ruby interface.
 
-This **unreleased gem** targets [pglpg](https://github.com/valamonai/pglpg/tree/v0.5.0). The vocabulary and builder work without Rails or a database. The PostgreSQL adapter reifies statements as ordinary graph nodes. Canonical reuse currently requires a host adapter.
+This **unreleased gem** targets [pglpg](https://github.com/valamonai/pglpg/tree/v0.5.0). The vocabulary and builder work without Rails or a database. The PostgreSQL adapter supports independent reification, canonical reuse and viewer-scoped queries.
 
 ## Quick start
 
@@ -106,6 +106,20 @@ Declare the generated schema with `Vocabulary.declare_on(self)` inside your grap
 For an authorized importer, `session.find_or_create(statement)` returns a single canonical ref across retries and concurrent writers. Two reports of five people injured can share that ref. A report of three gets a different ref. Independent occurrences remain separate.
 
 See [graph storage](docs/STORAGE.md) and the [PostgreSQL example](examples/postgresql.rb) for the trusted writer grant, tenant-specific domains and transaction boundaries. For an existing graph, [install the new constraints](docs/STORAGE.md#upgrade-and-backfill) before enabling canonical writes.
+
+## Find statements before review
+
+A reader can find a reported location or filter counts before any citations exist. With the [PostgreSQL example's](examples/postgresql.rb) session and refs, the same API handles both.
+
+```ruby
+place = session.query(:occurred_at).where(subject: incident).first
+place&.statement&.value
+
+counts = session.query(:injured_count).where(amount: Pglpg.gt(3))
+counts.where(qualifiers: { population: population }).order(amount: :desc).limit(10).to_a
+```
+
+[Statement queries](docs/QUERIES.md) cover typed equality, quantity units, historical versions, missing values and visible result bounds.
 
 ## Refer to a statement
 

@@ -47,6 +47,8 @@ Each call to `reify` returns a fresh `Pglpg::Ref`. The location occupies one sta
 
 `session.find(ref)` returns an immutable `Pglpg::Statements::Record` with `ref` and `statement`. The adapter rebuilds the statement using the stored definition version. Use the returned node ref directly wherever a property declares `subject :Statement` or `object :Statement`.
 
+Use [statement queries](QUERIES.md) to find complete visible records by subject, value, amount and qualifiers. The query API reads both ordinary and canonical statement types using the existing schema.
+
 ## Canonical reuse
 
 Use `find_or_create` when several sources should refer to the same proposition. For example, two reports give an injury count of five. Replaying either report returns the first canonical ref. A count of three has its own ref. Calling `reify` still creates a fresh occurrence every time.
