@@ -12,6 +12,16 @@ RSpec.describe Pglpg::Statements::GraphStorage, "#find_or_create" do
     store.build(**count.to_attributes, qualifiers: [pair, pair])
   end
 
+  it "retains canonical identity when reading a mapped day before the Gregorian reform" do
+    day = values.date("1500-03-01", calendar: :julian, precision: :day, gregorian: Date.new(1500, 3, 1))
+    original = store.build(subject: document, property: :recorded, definition_version: 1, value: day)
+    ref = store.find_or_create(original)
+    restored = store.find(ref).statement
+    expect(restored).to eql(original)
+    expect(vocabulary.identity_key(restored)).to eq(vocabulary.identity_key(original))
+    expect(store.find_or_create(restored)).to eq(ref)
+  end
+
   it "keeps fresh reifications separate from a canonical location or count" do
     [location, count].each do |candidate|
       first = store.reify(candidate)

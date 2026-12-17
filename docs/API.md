@@ -1,4 +1,4 @@
-# Public contract
+# Public contract for 0.1.0
 
 ## Boundaries
 
@@ -110,6 +110,6 @@ The in-memory example adapter has one viewer and a fixed set of fixture nodes. I
 
 [Wikibase's data model](https://www.mediawiki.org/wiki/Wikibase/DataModel) inspired the property-value pair, qualified statements and separation of stable identities from translated labels. A Wikibase statement can carry references and rank. This library keeps evidence and review decisions in the knowledge layer. An application can retain several occurrences of the same proposition, or opt into canonical reuse.
 
-## Planned work
+## Release verification
 
-S08 verifies the release candidate and its migration and performance guidance.
+See the [0.1.0 review](RELEASE-0.1.0.md) for compatibility, migration checks, measured query costs and release limitations.

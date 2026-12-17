@@ -2,11 +2,11 @@
 
 Build a proposition once, then refer to it from another statement. A location can be a graph node and an injury count can be a number. Both use the same Ruby interface.
 
-This **unreleased gem** targets [pglpg](https://github.com/valamonai/pglpg/tree/v0.5.0). The vocabulary and builder work without Rails or a database. The PostgreSQL adapter supports independent reification, canonical reuse and viewer-scoped queries.
+Version **0.1.0** targets [pglpg](https://github.com/valamonai/pglpg/tree/v0.5.0). The vocabulary and builder work without Rails or a database. The PostgreSQL adapter supports independent reification, canonical reuse and viewer-scoped queries.
 
 ## Quick start
 
-From this checkout run `bundle install` and `bundle exec ruby examples/incident.rb`. In a consumer Gemfile use `gem "pglpg-statements", path: "../pglpg-statements"` while developing locally.
+From this checkout run `bundle install` and `bundle exec ruby examples/incident.rb`. To try the [0.1.0 candidate](docs/RELEASE-0.1.0.md) locally, copy the verified `pkg/pglpg-statements-0.1.0.gem` to the consumer's `vendor/cache/`, add `gem "pglpg-statements", "0.1.0"` to its Gemfile and run `bundle install`. Publication is a separate maintainer step.
 
 ```ruby
 require "pglpg/statements"
@@ -143,7 +143,7 @@ store.reify(about_document)
 
 An existing statement node can appear in either position. Each level uses an ordinary node ref. None of these operations establishes truth, approves evidence or creates a direct fact edge.
 
-For a second domain, see [book authorship and page counts](examples/library.rb).
+Try [book authorship and page counts](examples/library.rb) or [annual revenue](examples/financial_reporting.rb) outside incident reporting. Run `bundle exec ruby examples/financial_reporting.rb` to see how amounts in different units can share an identity within a reporting period.
 
 ## Compatibility
 
@@ -152,10 +152,10 @@ For a second domain, see [book authorship and page counts](examples/library.rb).
 | Ruby | 4.0 or newer | CI uses Ruby 4.0 |
 | pglpg | `~> 0.5.0` | CI pins the published 0.5.0 gem |
 | BigDecimal and JSON | BigDecimal 3.1+ and JSON 3.1+ | Exact values and strict JSON decoding |
-| Active Record and pg | Supplied by pglpg | No Rails application |
+| Active Record and pg | Active Record 8.1+ and pg 1.5+ via pglpg | No Rails application |
 | PostgreSQL | 18 or newer for graph storage, following pglpg | CI exercises the graph adapter on PostgreSQL 18 |
 
-Only the listed CI versions are tested. See the [public API and model](docs/API.md) and [release workflow](docs/RELEASING.md).
+The dependency ranges describe installation constraints. The [0.1.0 review](docs/RELEASE-0.1.0.md) lists the versions actually exercised. See the [public API and model](docs/API.md) and [release workflow](docs/RELEASING.md).
 
 ## Verify
 
@@ -163,11 +163,16 @@ Only the listed CI versions are tested. See the [public API and model](docs/API.
 export PGLPG_VERSION=0.5.0
 bundle install
 createdb pglpg_statements_test
+createdb pglpg_statements_bench
 export PGLPG_STATEMENTS_DATABASE_URL=postgresql:///pglpg_statements_test
+export PGLPG_STATEMENTS_BENCH_DATABASE_URL=postgresql:///pglpg_statements_bench
 bundle exec rspec --order random
 bundle exec ruby examples/postgresql.rb
+bundle exec ruby bench/statements.rb
 bundle cache
 script/check-package --local
 ```
 
-Use a dedicated test database. The concurrency tests commit their own tables, use separate connections and drop their fixtures afterward. Without the database URL, the PostgreSQL examples are skipped. The last command builds the gem, installs it into an isolated consumer bundle from cached packages and loads all seven examples. The consumer excludes the source checkout, RSpec and Rails. The repository has its own [changelog](CHANGELOG.md) and [MIT license](LICENSE).
+Use separate test and benchmark databases. The concurrency checks and benchmark commit their own tables and remove them afterward. Without the test URL the database specs and installed PostgreSQL example are skipped.
+
+Run the package check from a Git checkout. It verifies the actual archive against tracked files, writes the gem and SHA-256 checksum to `pkg/`, installs in a temporary consumer bundle and exercises the shipped examples. The consumer excludes the source checkout, RSpec, Rails and pglpg-knowledge. See the [changelog](CHANGELOG.md) and [MIT license](LICENSE).

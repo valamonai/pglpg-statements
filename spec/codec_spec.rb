@@ -15,6 +15,14 @@ RSpec.describe Pglpg::Statements::Codec do
     decoded
   end
 
+  it "preserves the absolute day of historical calendar mappings across reform dates" do
+    [Date::ITALY, Date::JULIAN, Date::GREGORIAN].each do |start|
+      day = Date.new(1500, 3, 1, start)
+      mapped = values.date("source day", calendar: :historical, precision: :day, gregorian: day)
+      expect(round_trip(mapped).to_date.jd).to eq(day.jd)
+    end
+  end
+
   def invalid(code)
     raise_error(Pglpg::Statements::ValidationError) { |error| expect(error.code).to eq(code) }
   end
