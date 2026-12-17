@@ -5,19 +5,29 @@ cd "$(dirname "$0")/.."
 consumer="$(mktemp -d)"
 trap 'rm -rf "$consumer"' EXIT
 
-mkdir -p "$consumer/vendor/cache"
+mkdir -p pkg "$consumer/vendor/cache"
 version="$(ruby -r./lib/pglpg/statements/version -e 'print Pglpg::Statements::VERSION')"
-gem build pglpg-statements.gemspec --output "$consumer/vendor/cache/pglpg-statements-$version.gem"
+artifact="$PWD/pkg/pglpg-statements-$version.gem"
+# The same source and toolchain should produce the same archive after tagging.
+SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(ruby -rtime -e '
+  date = File.read("CHANGELOG.md")[/^## #{Regexp.escape(ARGV.fetch(0))} \((\d{4}-\d{2}-\d{2})\)$/, 1]
+  print date ? Time.iso8601(date + "T00:00:00Z").to_i : `git log -1 --format=%ct`.strip
+' "$version")}"
+export SOURCE_DATE_EPOCH
+gem build pglpg-statements.gemspec --output "$artifact"
+ruby script/verify-package.rb "$artifact"
 
-# Resolve only release artifacts. Use cached .gem files for offline runs.
+# Copy the verified candidate last so an older cached build cannot replace it.
 if [[ -d vendor/cache ]]; then
   cp vendor/cache/*.gem "$consumer/vendor/cache/"
 fi
+cp "$artifact" "$consumer/vendor/cache/"
 cd "$consumer"
+database_url="${PGLPG_STATEMENTS_DATABASE_URL:-}"
+unset DATABASE_URL PGLPG_DATABASE_URL PGLPG_STATEMENTS_DATABASE_URL SOURCE_DATE_EPOCH
 unset BUNDLE_GEMFILE BUNDLE_APP_CONFIG BUNDLE_FROZEN BUNDLE_DEPLOYMENT RUBYLIB RUBYOPT
 export BUNDLE_PATH="$consumer/bundle" BUNDLE_IGNORE_CONFIG=1
-export PGLPG_VERSION="${PGLPG_VERSION:-0.5.0}" PGHOST="$consumer/no-database"
-unset DATABASE_URL PGLPG_DATABASE_URL PGLPG_STATEMENTS_DATABASE_URL
+export PGLPG_VERSION="${PGLPG_VERSION:-0.5.0}"
 cat > Gemfile <<GEMS
 source "https://rubygems.org"
 gem "pglpg", "$PGLPG_VERSION"
@@ -25,18 +35,36 @@ gem "pglpg-statements", "$version"
 GEMS
 
 bundle install "$@"
-bundle exec ruby <<'RUBY'
+cmp "$artifact" "vendor/cache/$(basename "$artifact")"
+PGHOST="$consumer/no-database" bundle exec ruby - "$version" <<'RUBY'
 require "pglpg/statements"
 require "pglpg-statements"
 abort "wrong core version" unless Pglpg::VERSION == ENV.fetch("PGLPG_VERSION")
-abort "unexpected Rails dependency" if Gem.loaded_specs.key?("rails") || defined?(Rails)
-abort "unexpected test dependency" if Gem.loaded_specs.key?("rspec")
-abort "database connection" if ActiveRecord::Base.connected?
-spec = Gem.loaded_specs.fetch("pglpg-statements")
-abort "not an installed gem" unless File.realpath(spec.full_gem_path).start_with?(File.realpath(ENV.fetch("BUNDLE_PATH")) + "/")
-%w[incident library reification versions uncertainty comparison postgresql].each do |name|
-  require File.join(spec.full_gem_path, "examples", name)
+abort "wrong statements version" unless Pglpg::Statements::VERSION == ARGV.fetch(0)
+%w[rails rspec pglpg-knowledge].each do |name|
+  abort "unexpected dependency #{name}" if Gem.loaded_specs.key?(name)
 end
-abort "database connection" if ActiveRecord::Base.connected?
-puts "Installed #{spec.full_name} with pglpg #{Pglpg::VERSION} without Rails or a database"
+abort "unexpected Rails" if defined?(Rails)
+spec = Gem.loaded_specs.fetch("pglpg-statements")
+root = File.realpath(spec.full_gem_path)
+abort "not an installed gem" unless root.start_with?(File.realpath(ENV.fetch("BUNDLE_PATH")) + "/")
+examples = %w[incident library reification versions uncertainty comparison financial_reporting postgresql]
+examples.each { |name| require File.join(root, "examples", name) }
+abort "unexpected database connection" if ActiveRecord::Base.connected? || PostgreSQLExample::Database.connected?
+abort "incorrect library credit" unless LibraryExample::Credit.value == LibraryExample::Author
+abort "incorrect library quantity" unless LibraryExample::Length.value.amount == 320
+abort "historical definition lost" unless EditionsExample::Restored == EditionsExample::Original
+FinancialReporting.run
+File.write("installed-path", root)
+puts "Installed #{spec.full_name} with pglpg #{Pglpg::VERSION} without Rails, Knowledge or a database"
 RUBY
+
+examples="$(cat installed-path)/examples"
+for name in incident library reification versions uncertainty comparison; do
+  PGHOST="$consumer/no-database" bundle exec ruby "$examples/$name.rb"
+done
+if [[ -n "$database_url" ]]; then
+  PGLPG_STATEMENTS_DATABASE_URL="$database_url" bundle exec ruby "$examples/postgresql.rb"
+else
+  echo "PostgreSQL example skipped. Set PGLPG_STATEMENTS_DATABASE_URL for release verification."
+fi

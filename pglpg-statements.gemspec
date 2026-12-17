@@ -6,8 +6,8 @@ Gem::Specification.new do |spec|
   spec.name = "pglpg-statements"
   spec.version = Pglpg::Statements::VERSION
   spec.authors = ["Anton Fefilov"]
-  spec.summary = "Typed statements and reification contracts for pglpg"
-  spec.description = "Define a domain vocabulary and build immutable propositions over graph nodes and literal values."
+  spec.summary = "Typed statements, canonical identity and graph queries for pglpg"
+  spec.description = "Define versioned properties, reify typed propositions in PostgreSQL and query them under graph visibility policies."
   spec.required_ruby_version = ">= 4.0"
   spec.homepage = "https://github.com/valamonai/pglpg-statements"
   spec.license = "MIT"

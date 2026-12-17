@@ -35,7 +35,29 @@ jobs:
         run: |
           bundle exec rspec --order random
           bundle exec ruby examples/postgresql.rb
-      - name: Install and load the packaged gem in a clean consumer bundle
+      - name: Check query results and graph call budgets
+        env:
+          PGPASSWORD: postgres
+          PGLPG_STATEMENTS_BENCH_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/pglpg_statements_bench
+          SAMPLES: "5"
+        run: |
+          createdb -h 127.0.0.1 -U postgres pglpg_statements_bench
+          mkdir -p pkg
+          bundle exec ruby bench/statements.rb > pkg/benchmark.json
+          cat pkg/benchmark.json
+      - name: Verify the archive and run the installed examples in a clean consumer
+        env:
+          PGLPG_STATEMENTS_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/pglpg_statements_test
         run: |
           bundle cache
           script/check-package --local
+          (cd pkg && sha256sum --check *.gem.sha256)
+      - name: Retain the tested package and measurements for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: pglpg-statements-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            pkg/*.gem
+            pkg/*.gem.sha256
+            pkg/benchmark.json
