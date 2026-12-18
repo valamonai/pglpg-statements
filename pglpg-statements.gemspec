@@ -18,5 +18,5 @@ Gem::Specification.new do |spec|
   spec.require_paths = ["lib"]
   spec.add_dependency "bigdecimal", ">= 3.1"
   spec.add_dependency "json", ">= 3.1"
-  spec.add_dependency "pglpg", "~> 0.5.0"
+  spec.add_dependency "pglpg", "~> 0.6.0"
 end

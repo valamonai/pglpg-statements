@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0 (2026-12-18)
+
+Add scalar statement batch insertion with ordered results and verification of stored values and edges. Requires pglpg 0.6.x. Existing statement identities and storage remain unchanged. No schema migration is required.
+
 ## 0.1.0 (2026-12-17)
 
 First standalone release for pglpg 0.5.0. Requires Ruby 4.0 or later. Graph storage requires PostgreSQL 18 or later.
