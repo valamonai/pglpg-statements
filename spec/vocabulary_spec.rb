@@ -11,7 +11,7 @@ RSpec.describe Pglpg::Statements do
   it "loads against the selected public core gem without a Rails application or connection" do
     spec = Gem.loaded_specs.fetch("pglpg")
     expect(spec.version.to_s).to eq(Pglpg::VERSION)
-    expect(spec.version).to satisfy { |v| Gem::Requirement.new("~> 0.5.0").satisfied_by?(v) }
+    expect(spec.version).to satisfy { |v| Gem::Requirement.new("~> 0.6.0").satisfied_by?(v) }
     expect(spec.version.to_s).to eq(ENV["PGLPG_VERSION"]) if ENV["PGLPG_VERSION"]&.match?(/\A\d+\.\d+\.\d+\z/)
     expect(defined?(Rails)).to be_nil
     expect(ActiveRecord::Base.connected?).to be_falsey

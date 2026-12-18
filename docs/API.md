@@ -1,10 +1,10 @@
-# Public contract for 0.1.0
+# Public contract for 0.2.0
 
 ## Boundaries
 
 - **pglpg** owns graph schemas, node and edge references, visibility, query execution and PostgreSQL storage.
 - **pglpg-statements** describes propositions. Its vocabulary and statement values are independent of any particular graph schema or viewer. A session binds them to a pglpg context.
-- **pglpg-knowledge** is a planned consumer that owns claims, evidence, source attribution, provenance, review and accepted views. It is outside this gem's dependency graph.
+- **pglpg-knowledge** is a consumer that owns claims, evidence, source attribution, provenance, review and accepted views. It is outside this gem's dependency graph.
 - **The application** defines properties and labels, chooses identity domains and authorization policies, and decides what counts as evidence.
 
 ## Vocabulary and values

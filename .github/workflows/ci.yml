@@ -12,7 +12,7 @@ jobs:
   contract:
     runs-on: ubuntu-latest
     env:
-      PGLPG_VERSION: "0.5.0"
+      PGLPG_VERSION: "0.6.0"
     services:
       postgres:
         image: postgres:18

@@ -2,11 +2,11 @@
 
 Build a proposition once, then refer to it from another statement. A location can be a graph node and an injury count can be a number. Both use the same Ruby interface.
 
-Version **0.1.0** targets [pglpg](https://github.com/valamonai/pglpg/tree/v0.5.0). The vocabulary and builder work without Rails or a database. The PostgreSQL adapter supports independent reification, canonical reuse and viewer-scoped queries.
+Version **0.2.0** targets [pglpg](https://github.com/valamonai/pglpg/tree/v0.6.0). The vocabulary and builder work without Rails or a database. The PostgreSQL adapter supports independent reification, canonical reuse and viewer-scoped queries.
 
 ## Quick start
 
-From this checkout run `bundle install` and `bundle exec ruby examples/incident.rb`. To try the [0.1.0 candidate](docs/RELEASE-0.1.0.md) locally, copy the verified `pkg/pglpg-statements-0.1.0.gem` to the consumer's `vendor/cache/`, add `gem "pglpg-statements", "0.1.0"` to its Gemfile and run `bundle install`. Publication is a separate maintainer step.
+Add `gem "pglpg-statements", "~> 0.2.0"` to your Gemfile and run `bundle install`. From this checkout run `bundle exec ruby examples/incident.rb`.
 
 ```ruby
 require "pglpg/statements"
@@ -154,7 +154,7 @@ Try [book authorship and page counts](examples/library.rb) or [annual revenue](e
 | Component | Contract | Verification |
 | --- | --- | --- |
 | Ruby | 4.0 or newer | CI uses Ruby 4.0 |
-| pglpg | `~> 0.5.0` | CI pins the published 0.5.0 gem |
+| pglpg | `~> 0.6.0` | CI pins the published 0.6.0 gem |
 | BigDecimal and JSON | BigDecimal 3.1+ and JSON 3.1+ | Exact values and strict JSON decoding |
 | Active Record and pg | Active Record 8.1+ and pg 1.5+ via pglpg | No Rails application |
 | PostgreSQL | 18 or newer for graph storage, following pglpg | CI exercises the graph adapter on PostgreSQL 18 |
@@ -164,7 +164,7 @@ The dependency ranges describe installation constraints. The [0.1.0 review](docs
 ## Verify
 
 ```sh
-export PGLPG_VERSION=0.5.0
+export PGLPG_VERSION=0.6.0
 bundle install
 createdb pglpg_statements_test
 createdb pglpg_statements_bench

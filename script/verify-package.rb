@@ -11,7 +11,7 @@ spec = package.spec
 abort "unexpected package identity" unless spec.name == "pglpg-statements" && spec.version.to_s == Pglpg::Statements::VERSION
 abort "wrong Ruby requirement" unless spec.required_ruby_version == Gem::Requirement.new(">= 4.0")
 abort "release must require MFA" unless spec.metadata["rubygems_mfa_required"] == "true"
-expected = { "bigdecimal" => ">= 3.1", "json" => ">= 3.1", "pglpg" => "~> 0.5.0" }
+expected = { "bigdecimal" => ">= 3.1", "json" => ">= 3.1", "pglpg" => "~> 0.6.0" }
 runtime = spec.runtime_dependencies.to_h { |dependency| [dependency.name, dependency.requirement.to_s] }
 abort "unexpected dependencies #{runtime.inspect}" unless runtime == expected
 
