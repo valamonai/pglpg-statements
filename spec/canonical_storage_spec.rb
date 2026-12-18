@@ -12,6 +12,18 @@ RSpec.describe Pglpg::Statements::GraphStorage, "#find_or_create" do
     store.build(**count.to_attributes, qualifiers: [pair, pair])
   end
 
+  it "persists a scalar batch in order and rolls back all siblings on collision" do
+    skip "requires batch inserts" unless context.respond_to?(:insert_nodes)
+
+    storage = described_class.new
+    second = store.build(subject: incident, property: :injured_count, value: 8)
+    refs = storage.insert_scalar_batch(context, [count, second], vocabulary:)
+    expect(refs.map { |ref| store.find(ref).statement }).to eq([count, second])
+    third = store.build(subject: incident, property: :injured_count, value: 9)
+    expect { storage.insert_scalar_batch(context, [third, count], vocabulary:) }.to raise_error(Pglpg::WriteRejected)
+    expect(context.match.node(:s, :CanonicalStatement).count).to eq(2)
+  end
+
   it "retains canonical identity when reading a mapped day before the Gregorian reform" do
     day = values.date("1500-03-01", calendar: :julian, precision: :day, gregorian: Date.new(1500, 3, 1))
     original = store.build(subject: document, property: :recorded, definition_version: 1, value: day)

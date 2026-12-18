@@ -23,6 +23,30 @@ module Pglpg
         end
       end
 
+      # A bounded fast path for new, unqualified scalar statements. A key
+      # collision rolls back all siblings before the caller tries normal reuse.
+      def insert_scalar_batch(context, statements, vocabulary:)
+        raise ArgumentError unless statements.is_a?(Array) && statements.size.between?(1, 100)
+
+        rows = statements.map do |statement|
+          definition = vocabulary.definition_for(statement.property, version: statement.definition_version)
+          raise ArgumentError unless statement.qualifiers.empty? && !statement.value.is_a?(Ref)
+
+          identity = Identity.new(definition, statement, @domain).identity_key
+          props = properties(statement).merge(identity_properties(identity))
+          [definition, identity, { type: :CanonicalScalarStatement, properties: props, attrs: @node_attrs }]
+        end
+        context.graph.connection.transaction(requires_new: true) do
+          refs = context.trusted_writer.insert_nodes(rows.map(&:last))
+          edges = refs.each_with_index.map do |ref, i|
+            { type: GraphSchema.subject_edge(rows[i].first), from: ref, to: statements[i].subject, attrs: @edge_attrs }
+          end
+          context.insert_edges(edges)
+          verify_scalar_batch(context, refs, edges, rows, statements)
+          refs
+        end
+      end
+
       def query(context, definition:)
         Query.new(context, definition) do |node, links|
           statement = reconstruct(context, node, definition, links:)
@@ -44,6 +68,30 @@ module Pglpg
       end
 
       private
+
+      def verify_scalar_batch(context, refs, edges, rows, statements)
+        positions = refs.each_with_index.to_h
+        edges.group_by { |edge| edge.fetch(:type) }.each do |type, group|
+          starts = group.map { |edge| edge.fetch(:from) }
+          matches = context.match.node_refs(:s, starts).out(type, :target, edge: :link)
+                           .return(:s, :link, :target).to_a
+          raise WriteRejected unless matches.size == starts.size
+
+          found = matches.group_by { |row| row.fetch(:s).ref }
+          starts.each do |ref|
+            links = found[ref]
+            raise WriteRejected unless links&.one?
+
+            i = positions.fetch(ref)
+            definition, identity, = rows[i]
+            node = links.first.fetch(:s)
+            raise WriteRejected unless node.label?(:CanonicalScalarStatement)
+
+            actual = reconstruct(context, node, definition, expected_identity: identity, links: { type => links, QUALIFIER: [] })
+            raise WriteRejected unless actual == statements[i]
+          end
+        end
+      end
 
       def node_type(statement, definition)
         return :ScalarStatement unless statement.value.is_a?(Ref)
