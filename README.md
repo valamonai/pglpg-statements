@@ -107,6 +107,10 @@ For an authorized importer, `session.find_or_create(statement)` returns a single
 
 See [graph storage](docs/STORAGE.md) and the [PostgreSQL example](examples/postgresql.rb) for the trusted writer grant, tenant-specific domains and transaction boundaries. For an existing graph, [install the new constraints](docs/STORAGE.md#upgrade-and-backfill) before enabling canonical writes.
 
+## Inserting new scalar statements together
+
+With a batch-capable graph context, `storage.insert_scalar_batch(context, statements, vocabulary: vocabulary)` inserts 1–100 new unqualified scalar statements and returns their canonical references in input order. It verifies the visible subject links and canonical content before committing. Duplicate keys reject the whole call. Use the session's `find_or_create` for canonical reuse.
+
 ## Find statements before review
 
 A reader can find a reported location or filter counts before any citations exist. With the [PostgreSQL example's](examples/postgresql.rb) session and refs, the same API handles both.
