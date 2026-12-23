@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.2.1.pre.2 (2026-12-23)
+
+- Add GraphStorage#find_canonical_many for batched reconstruction under the caller’s graph visibility rules.
+
+## 0.2.1.pre.1 (2026-12-22)
 
 - Add native Boolean values and qualifiers. Preserve false through indexing, queries, serialization and graph reads.
 - Add opt-in symmetric object properties. The builder orders endpoints by node ID before calculating identity or scope.
