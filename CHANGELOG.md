@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add native Boolean values and qualifiers. Preserve false through indexing, queries, serialization and graph reads.
+- Add opt-in symmetric object properties. The builder orders endpoints by node ID before calculating identity or scope.
+- New declarations use existing graph storage. Give changed property definitions a new version when keeping existing data.
+
 ## 0.2.0 (2026-12-18)
 
 Add scalar statement batch insertion with ordered results and verification of stored values and edges. Requires pglpg 0.6.x. Existing statement identities and storage remain unchanged. No schema migration is required.

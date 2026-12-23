@@ -59,6 +59,8 @@ module Pglpg
           when Ref
             Values.node!(value, [:value])
             { "type" => "node", "graph" => value.graph.to_s, "id" => value.id.to_s }
+          when true, false
+            { "type" => "boolean", "value" => value }
           when String
             { "type" => "string", "text" => value }
           when Quantity
@@ -108,6 +110,10 @@ module Pglpg
           when "unknown" then Values.unknown
           when "no_value" then Values.no_value
           when "node" then Ref.new(identifier(data.fetch("graph")), :node, Integer(data.fetch("id"), 10))
+          when "boolean"
+            flag = data.fetch("value")
+            invalid! unless flag.equal?(true) || flag.equal?(false)
+            flag
           when "string" then text(data.fetch("text")).freeze
           when "quantity"
             Values.quantity(data.fetch("amount"), min: data.fetch("min"), max: data.fetch("max"),

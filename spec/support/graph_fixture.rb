@@ -23,6 +23,16 @@ module GraphFixture
   end
 
   Vocabulary = Pglpg::Statements.define do
+    property :verified do
+      subject :Incident
+      datatype :boolean
+      qualifier :reviewed, :boolean
+      qualifier :population, :concept
+    end
+    property :related do
+      subject :Incident
+      object :Incident, symmetric: true
+    end
     property :occurred_at do
       subject :Incident
       object :Location

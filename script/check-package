@@ -59,6 +59,19 @@ abort "unexpected database connection" if ActiveRecord::Base.connected? || Postg
 abort "incorrect library credit" unless LibraryExample::Credit.value == LibraryExample::Author
 abort "incorrect library quantity" unless LibraryExample::Length.value.amount == 320
 abort "historical definition lost" unless EditionsExample::Restored == EditionsExample::Original
+registry = Pglpg::Statements.define do
+  property :linked do
+    subject :Person
+    object :Person, symmetric: true
+    qualifier :checked, :boolean
+  end
+end
+left = Pglpg::Ref.new(:people, :node, 2)
+right = Pglpg::Ref.new(:people, :node, 10)
+pair = registry.build(subject: right, property: :linked, value: left, qualifiers: { checked: false })
+codec = Pglpg::Statements::Codec
+restored = codec.load(codec.dump(pair), vocabulary: registry)
+abort "typed pair lost" unless restored.subject == left && restored.value == right && restored.qualifiers.first.value == false
 FinancialReporting.run
 File.write("installed-path", root)
 puts "Installed #{spec.full_name} with pglpg #{Pglpg::VERSION} without Rails, Knowledge or a database"

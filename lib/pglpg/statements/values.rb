@@ -52,6 +52,7 @@ module Pglpg
 
             return value.with(unit:)
           end
+        when :boolean then return value if value.equal?(true) || value.equal?(false)
         when :string then return value if value.is_a?(String)
         when :datetime then return value if value.is_a?(Time)
         when :date then return value if value.instance_of?(Date) || value.is_a?(CalendarDate)
