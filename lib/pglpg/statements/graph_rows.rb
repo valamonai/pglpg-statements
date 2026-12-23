@@ -74,7 +74,7 @@ module Pglpg
           if value.is_a?(Quantity) && @definition.conversions.empty?
             # Encoded literals can differ for the same exact amount.
             query = query.where(s: { amount: value.amount })
-          elsif !@object && (value.is_a?(String) || Values.special?(value))
+          elsif !@object && (@definition.datatype == :boolean || value.is_a?(String) || Values.special?(value))
             query = query.where(s: { scalar: Codec.dump(value) })
           end
         end

@@ -11,7 +11,7 @@ module Pglpg
         snapshot = case value
                    when String then -value
                    when Time, Date then value.dup.freeze
-                   when Quantity, Integer, CalendarDate, Coordinates then value
+                   when true, false, Quantity, Integer, CalendarDate, Coordinates then value
                    when Values.unknown, Values.no_value then value
                    when Ref
                      Values.node!(value, [:value])

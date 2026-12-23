@@ -1,4 +1,4 @@
-# Public contract for 0.2.0
+# Public contract
 
 ## Boundaries
 
@@ -17,6 +17,7 @@
 | --- | --- | --- |
 | `object :Location`, `object :Statement` or another node label | Same-graph node ref | `Pglpg::Ref` |
 | `datatype :quantity` | Integer, finite BigDecimal or `Values.quantity(...)` | `Quantity` with optional unit and bounds |
+| `datatype :boolean` | Ruby `true` or `false` | Boolean |
 | `datatype :string` | String | Frozen string |
 | `datatype :date` | Date or `Values.date(...)` | Frozen Date or `CalendarDate` |
 | `datatype :coordinates` | `Values.coordinates(...)` | `Coordinates` with an optional angular precision |
@@ -24,6 +25,12 @@
 | `datatype :concept` | Same-graph node ref | `Pglpg::Ref` |
 
 A declared unit supplies a missing unit. A conflicting unit raises `ValidationError` unless the property declares an exact conversion. Passing `nil` is invalid. All value positions allow `Values.unknown` and `Values.no_value`. Subjects always require node refs. See [typed values and JSON](VALUES.md) for counts, uncertainty, source calendars, precision and the codec.
+
+Boolean values work as main values and qualifiers. Strings and numbers are rejected. The codec tags the literal as `boolean` and retains its JSON Boolean value. Filtering with `where(value: false)` excludes unknown, no-value and true statements.
+
+Use `subject :Person` with `object :Person, symmetric: true` for an unordered pair. Both labels must be identical. The lower numeric node ID becomes the subject in the built statement, codec, scope, graph links and canonical key. This applies only to pairs of node references. For unknown or no-value statements the supplied subject is retained. Other properties remain directed.
+
+Queries filter **stored roles**. For a known pair, build the statement first and use its normalized subject and value in the query. To find all neighbors of one node, search both roles and deduplicate by statement reference. Use a new definition version when changing symmetry or replacing text with a Boolean.
 
 Declare qualifiers on the enclosing property. Pass a hash for a single value per name. To retain repetitions and order, use an array.
 
@@ -53,7 +60,7 @@ Register each supported version in the same vocabulary. A symbolic property ID a
 
 The [versioning example](../examples/versions.rb) changes a book's extent from a string to a page count. The edition qualifier also changes type. Both write methods revalidate against the recorded version and pass that exact definition to storage. An unavailable version fails explicitly.
 
-Use `definition.main_value(value, graph: graph.name)` to validate and snapshot a main `PropertyValue` without a subject. A definition exposes `id`, `version`, `subject`, `object`, `datatype`, `unit`, `integer`, `minimum`, `conversions`, `qualifiers`, `ordered_qualifiers`, `scope`, `labels`, `descriptions` and `aliases`. Declare translations using locale symbols and strings. Aliases take arrays, for example `aliases en: ["Page count", "Length"]`. Metadata is copied and frozen. Statements store the ID and version independently of display text.
+Use `definition.main_value(value, graph: graph.name)` to validate and snapshot a main `PropertyValue` without a subject. A definition exposes `id`, `version`, `subject`, `object`, `symmetric`, `datatype`, `unit`, `integer`, `minimum`, `conversions`, `qualifiers`, `ordered_qualifiers`, `scope`, `labels`, `descriptions` and `aliases`. Declare translations using locale symbols and strings. Aliases take arrays, for example `aliases en: ["Page count", "Length"]`. Metadata is copied and frozen. Statements store the ID and version independently of display text.
 
 `to_attributes` returns a fresh Ruby hash containing typed objects for the builder. This is an in-memory round trip. Use [Codec](VALUES.md) to serialize a statement to JSON with the original definition version. Treat published definitions as immutable. The registry can detect duplicate versions within a declaration, but it cannot detect a historical declaration being rewritten between deployments.
 

@@ -3,12 +3,15 @@
 module Pglpg
   module Statements
     # Refs contain graph, kind and ID. Storage checks their visible labels.
-    PropertyDefinition = Data.define(:id, :version, :subject, :object, :datatype, :unit,
+    PropertyDefinition = Data.define(:id, :version, :subject, :object, :symmetric, :datatype, :unit,
                                      :integer, :minimum, :qualifiers, :ordered_qualifiers, :scope, :conversions,
                                      :labels, :descriptions, :aliases) do
       def build(subject:, value:, qualifiers: {})
         Values.node!(subject, [:subject])
         main = main_value(value, graph: subject.graph)
+        if symmetric && main.value.is_a?(Ref) && main.value.id < subject.id
+          subject, main = main.value, PropertyValue.new(id, subject)
+        end
         Statement.new(subject, main, normalize_qualifiers(qualifiers, subject.graph), version)
       end
 

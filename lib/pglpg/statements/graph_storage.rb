@@ -110,12 +110,14 @@ module Pglpg
         return unless subject
 
         value = main_value(node, definition, links)
-        return unless value
+        return if value.nil?
 
         qualifiers = read_qualifiers(node, definition, links)
         return unless qualifiers
 
         statement = definition.build(subject:, value:, qualifiers:)
+        return unless statement.subject == subject # Reject reversed stored links on symmetric properties.
+
         expected = properties(statement)
         if node.label?(:CanonicalStatement)
           identity = Identity.new(definition, statement, @domain).identity_key

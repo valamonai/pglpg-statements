@@ -3,7 +3,7 @@
 module Pglpg
   module Statements
     class Declaration
-      TYPES = %i[quantity string concept datetime date coordinates].freeze
+      TYPES = %i[quantity string boolean concept datetime date coordinates].freeze
 
       def initialize(id, version)
         @id = id
@@ -19,7 +19,12 @@ module Pglpg
       end
 
       def subject(label) = field(:subject, label)
-      def object(label) = field(:object, label)
+
+      def object(label, symmetric: false)
+        field(:object, label)
+        invalid([:symmetric], "expected a boolean symmetric flag") unless [true, false].include?(symmetric)
+        @symmetric = symmetric
+      end
 
       def unit(name, conversions: {})
         field(:unit, name)
@@ -70,7 +75,12 @@ module Pglpg
           invalid([:unit], "units require quantities")
         end
 
+        if @symmetric && @fields[:subject] != @fields[:object]
+          invalid([:symmetric], "symmetric endpoints require the same label")
+        end
+
         PropertyDefinition.new(
+          symmetric: @symmetric || false,
           id: @id, version: @version, subject: @fields[:subject], object: @fields[:object],
           datatype: @fields[:datatype], unit: @fields[:unit], integer: @integer || false, minimum: @minimum,
           qualifiers: @qualifiers.freeze, ordered_qualifiers: @ordered_qualifiers.freeze,

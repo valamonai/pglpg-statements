@@ -49,7 +49,7 @@ RSpec.describe Pglpg::Statements::GraphStorage, "#find_or_create" do
 
   # Stop both connections after lookup and before either INSERT. A start
   # barrier alone could accidentally test two sequential calls.
-  def race(candidate)
+  def race(first, second = first)
     ready = Queue.new
     release = Queue.new
     allow(GraphFixture::Policy).to receive(:authorize?).and_wrap_original do |policy, request|
@@ -60,7 +60,7 @@ RSpec.describe Pglpg::Statements::GraphStorage, "#find_or_create" do
       policy.call(request)
     end
     session = store
-    workers = 2.times.map do
+    workers = [first, second].map do |candidate|
       Thread.new do
         GraphFixture::Database.connection_pool.with_connection do
           GraphFixture::Database.cache do
@@ -78,6 +78,46 @@ RSpec.describe Pglpg::Statements::GraphStorage, "#find_or_create" do
   ensure
     release.close
     workers&.each(&:join)
+  end
+
+  it "reuses one identity when concurrent quantities use different units", :concurrent do
+    meters = store.build(subject: incident, property: :distance, value: 1200)
+    kilometers = store.build(**meters.to_attributes, value: values.quantity("1.20", unit: :km))
+    ref = race(meters, kilometers)
+    expect(vocabulary.equivalent?(store.find(ref).statement, meters)).to be(true)
+    expect(context.match.node(:s, :CanonicalStatement).count).to eq(1)
+  end
+
+  it "refuses reversed stored endpoints even when the symmetric identity would match" do
+    other_incident = context.insert_node(:Incident)
+    pair = store.build(subject: incident, property: :related, value: other_incident)
+    ref = store.find_or_create(pair)
+    { SUBJECT_Incident: pair.value, OBJECT_Incident: pair.subject }.each do |type, target|
+      context.delete_edge(outgoing(ref, type).first[:link].ref)
+      context.insert_edge(type, from: ref, to: target)
+    end
+    expect(store.find(ref)).to be_nil
+    expect { store.find_or_create(pair) }.to raise_error(Pglpg::WriteRejected)
+  end
+
+  it "commits one false statement across concurrent retries", :concurrent do
+    candidate = store.build(subject: incident, property: :verified, value: false, qualifiers: { reviewed: false })
+    ref = race(candidate)
+    expect(store.find(ref).statement).to eql(candidate)
+    expect(context.match.node(:s, :CanonicalScalarStatement).count).to eq(1)
+  end
+
+  it "stores a symmetric pair in canonical order and reuses it in reverse" do
+    left = incident
+    right = context.insert_node(:Incident)
+    first = store.build(subject: right, property: :related, value: left)
+    second = store.build(subject: left, property: :related, value: right)
+    expect(first).to eql(second)
+    expect(first.subject).to eq(left)
+    ref = store.find_or_create(first)
+    expect(store.find_or_create(second)).to eq(ref)
+    expect(store.find(ref).statement).to eql(first)
+    expect(store.query(:related).where(subject: left, value: right).map(&:ref)).to eq([ref])
   end
 
   it "commits one location and one pair of endpoints across competing transactions", :concurrent do

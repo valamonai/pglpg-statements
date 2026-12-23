@@ -11,6 +11,7 @@ module Pglpg
         case value
         when Values.unknown, Values.no_value then [value.kind]
         when Ref then [:node, value.graph, value.id.to_s]
+        when true, false then [:boolean, value]
         when String then [:string, value]
         when Time then [:instant, value.to_r.to_s]
         when Date then [:date, :day, value.jd, value.jd]
