@@ -12,6 +12,19 @@ RSpec.describe Pglpg::Statements::GraphStorage, "#find_or_create" do
     store.build(**count.to_attributes, qualifiers: [pair, pair])
   end
 
+  it "reconstructs mixed canonical paths under the same visibility and identity rules as find" do
+    refs = [count, qualified, location].map { |item| store.find_or_create(item) }
+    storage = described_class.new
+    [context, middle].each do |viewer|
+      expected = refs.filter_map do |ref|
+        record = storage.find(viewer, ref, vocabulary:)
+        [ref, record] if record
+      end.to_h
+      expect(storage.find_canonical_many(viewer, refs + [refs.first, store.reify(count), incident], vocabulary:)).to eq(expected)
+      expect(storage.find_canonical_many(viewer, [], vocabulary:)).to eq({})
+    end
+  end
+
   it "persists a scalar batch in order and rolls back all siblings on collision" do
     skip "requires batch inserts" unless context.respond_to?(:insert_nodes)
 
